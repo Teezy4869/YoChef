@@ -217,7 +217,7 @@ Phase 0 không có đường ghi nào từ client. Dữ liệu được nạp b�
 | `created_at`, `updated_at` | timestamptz | |
 
 - **Không có cột `role`** (K5, L5).
-- **Đăng ký tài khoản:** trigger `on_auth_user_created` (AFTER INSERT trên `auth.users`) gọi `private.handle_new_user()` (DEFINER, `search_path=''`). Hàm insert `(id, display_name)`. `display_name` lấy từ metadata `display_name` hoặc `full_name`, nếu không có thì lấy phần trước `@` của email; giá trị được trim, cắt còn 50 ký tự, và để `NULL` nếu rỗng, để **không bao giờ làm hỏng việc đăng ký**. Metadata không ảnh hưởng tới quyền.
+- **Đăng ký tài khoản:** trigger `on_auth_user_created` (AFTER INSERT trên `auth.users`) gọi `private.handle_new_user()` (DEFINER, `search_path=''`). Hàm insert `(id, display_name)`. `display_name` lấy từ metadata `display_name` hoặc `full_name`, nếu không có thì `NULL` (app hiện "Người dùng YoChef"); giá trị được trim, cắt còn 50 ký tự, và để `NULL` nếu rỗng, để **không bao giờ làm hỏng việc đăng ký**. Metadata không ảnh hưởng tới quyền. Trước `20261130031658_signup_name_without_email.sql`, khi thiếu metadata hàm lấy phần trước `@` của email, khiến phần này của email thành tên công khai (anon đọc được); hồ sơ tạo trước migration đó không bị sửa.
 - **Grant:**
   - `anon`, `authenticated`: SELECT `(id, display_name, avatar_path, created_at)`. `bio` không public; chủ sở hữu đọc `bio` qua RPC hoặc view ở Phase 1 nếu cần.
   - `authenticated`: UPDATE `(display_name, avatar_path, bio)`.
@@ -341,6 +341,12 @@ RLS theo `phase4_03`:
 - Trigger `reset_status_on_edit` không đụng tới quyết định của moderator, vì RPC không đổi nội dung.
 - Màn "Duyệt nội dung" trong app (chỉ hiện với moderator và super_admin) liệt kê bình luận và ảnh `pending`, cũ nhất trước, tối đa 50 mục mỗi loại. Đây là giải pháp tạm; 4.2 chuyển việc duyệt sang admin web kèm báo cáo vi phạm.
 
+**Tự duyệt bình luận (`20261125045500_comments_keyword_moderation.sql`, vá ở `20261130031647_comment_moderation_hardening.sql`):** thay quy tắc "mọi bình luận mới đều `pending`" ở trên, chỉ cho `comments` (ảnh vẫn chờ duyệt).
+- Trigger `z_auto_moderate_comment` (DEFINER, chạy sau `reset_status_on_edit`) chỉ áp dụng cho ghi từ client (`role` là `anon`/`authenticated`). INSERT: `approved`, trừ khi khớp danh sách từ trong `private.comment_review_rules` hoặc tác giả đã viết từ 5 bình luận trong 10 phút (khi đó `pending`).
+- Sửa nội dung: nếu moderator đã từng quyết định (`moderated_at` có giá trị) thì luôn về `pending`; nếu chưa, khớp danh sách thì `pending`, không khớp thì `approved`.
+- Văn bản được chuẩn hóa NFC và bỏ ký tự định dạng vô hình (zero-width, soft hyphen, bidi) trước khi so khớp.
+- Danh sách từ chỉ là lớp lọc thô, lách được (viết cách chữ, ký tự đồng dạng). Báo cáo vi phạm (4.2) và quyền gỡ của moderator vẫn là lớp bảo vệ chính. Chi tiết: `docs/security/YO_CHEF_SECURITY_AUDIT.md`.
+
 ### 5.5 `recipe_videos` (4.4, `20261114163608_phase4_recipe_videos.sql`)
 Chính sách: `phase4_08_youtube_freshness_policy.md` (YouTube Developer Policies III.E.4).
 - `id`, `recipe_id` (cascade), `youtube_video_id` (khớp `^[A-Za-z0-9_-]{11}$`), unique `(recipe_id, youtube_video_id)`; `title`, `channel_title`; `is_primary` (unique partial index: tối đa 1 video chính mỗi công thức); `verification_status` (`unverified`, `verified`, `unavailable`), `unavailable_reason`, `last_verified_at`, `last_checked_at` (lần thử làm mới gần nhất), `refresh_failures`; `created_at`, `updated_at`. CHECK: `verified` phải có `last_verified_at` và `title`.
@@ -372,13 +378,14 @@ Hợp đồng chi tiết: `phase4_08_nutrition_data_contract.md`. Nguồn dữ l
 - `moderation_actions` (**đã làm ở 3.6**): `id`, `actor_id` (không FK, để lịch sử còn nguyên khi tài khoản bị xóa và không bị cascade sửa), `target_table` (`comments`, `cooking_photos`), `target_id` (không FK, để lịch sử còn sau khi nội dung bị xóa), `from_status`, `to_status`, `reason` (NULL hoặc 1–500 ký tự), `created_at`. Chỉ được thêm: client không có quyền ghi, và trigger `private.forbid_change()` chặn UPDATE và DELETE với mọi vai trò, kể cả owner. Chỉ `is_moderator()` đọc được (RLS). Chỉ RPC `moderate_community_content` ghi vào bảng.
 
 ### 5.8 Tủ lạnh người dùng (`20261124155148_user_pantry.sql`)
-- `user_pantry`: `id`, `user_id` (FK `profiles` cascade), `ingredient_id` (FK `ingredients` on delete restrict, not null), `quantity` (numeric > 0), `unit` (1–50 ký tự, not null), `created_at`, `updated_at`. Unique `(user_id, ingredient_id)` để cộng dồn tồn kho.
+- `user_pantry`: `id`, `user_id` (FK `profiles` cascade), `ingredient_id` (FK `ingredients` on delete restrict, not null), `quantity` (numeric > 0 và ≤ 1 000 000, nên `NaN`/`Infinity` bị từ chối), `unit` (1–50 ký tự, not null), `created_at`, `updated_at`. Unique `(user_id, ingredient_id)` để cộng dồn tồn kho: mỗi nguyên liệu có **một** đơn vị tồn kho. `shopping_list_items.quantity` có cùng giới hạn trên (NULL vẫn là "không rõ"). Hai CHECK giới hạn trên thêm ở `20261130031652` với `NOT VALID`: áp cho mọi dòng mới hoặc bị sửa; dòng cũ cần `VALIDATE CONSTRAINT` sau khi kiểm dữ liệu v2.
 - **Grant & RLS:** `authenticated` có SELECT, DELETE, INSERT `(user_id, ingredient_id, quantity, unit)`, UPDATE `(quantity, unit)`, chỉ cho dòng `user_id = auth.uid()`. `anon` không có quyền nào.
-- **Hàm & RPC:**
-  - `public.convert_pantry_qty(p_qty, p_from_unit, p_to_unit)`: quy đổi đơn vị cơ bản (khối lượng `g`/`lạng`/`kg`, thể tích `ml`/`lít`/`muỗng`).
-  - `public.add_or_merge_pantry_items(p_items, p_shopping_item_ids)`: thêm hoặc cộng dồn nguyên liệu vào tủ lạnh (quy đổi nếu cùng hệ đơn vị) và tùy chọn xóa các món tương ứng ở `shopping_list_items` trong cùng 1 giao dịch.
-  - `public.deduct_pantry_ingredients(p_items)`: trừ tồn kho theo công thức trong 1 giao dịch; không cho phép âm (lượng còn `<= 0` tự động xóa khỏi tủ).
-  - `public.match_recipes_from_pantry(p_limit, p_offset)`: tìm và xếp hạng công thức `published` theo tỷ lệ đáp ứng nguyên liệu bắt buộc trong tủ lạnh của người gọi.
+- **Hàm & RPC** (đều INVOKER; sửa ở `20261130031652_pantry_quantity_integrity.sql`):
+  - `public.convert_pantry_qty(p_qty, p_from_unit, p_to_unit)`: chỉ quy đổi trong cùng một chiều đo: khối lượng `g`/`gam`/`gram`/`mg`/`kg`/`lạng` (= 100 g), thể tích `ml`/`l`/`lít`/`lit`/`thìa cà phê`, `muỗng cà phê` (5 ml)/`thìa canh`, `muỗng canh` (15 ml). So sánh sau khi trim, chữ thường, NFC. Làm tròn 6 chữ số. Đơn vị khác (quả, củ, `thìa` không rõ cỡ, bát...) chỉ đổi sang chính nó; khác chiều đo hoặc lượng không dương/không hữu hạn thì `NULL`. Bảng này phải khớp `mobile/src/features/pantry/units.ts` (`supabase/tests/pantry_units.test.mjs` so cả hai).
+  - `public.add_or_merge_pantry_items(p_items, p_shopping_item_ids)`: thêm hoặc cộng dồn nguyên liệu vào tủ lạnh (quy đổi sang đơn vị tồn kho) và tùy chọn xóa các món tương ứng ở `shopping_list_items` trong cùng 1 giao dịch. Đơn vị không quy đổi được sang đơn vị tồn kho thì báo `22023` và cả lệnh không làm gì (trước đây ghi đè tồn kho).
+  - `public.deduct_pantry_ingredients(p_items)`: trừ tồn kho theo công thức trong 1 giao dịch; không cho phép âm (lượng còn `<= 0` tự động xóa khỏi tủ). Món gửi lên không có đơn vị, hoặc đơn vị không quy đổi được, thì bỏ qua (không trừ).
+  - `public.match_recipes_from_pantry(p_limit, p_offset)`: tìm và xếp hạng công thức `published` theo tỷ lệ đáp ứng nguyên liệu bắt buộc trong tủ lạnh của người gọi (chỉ xét có/không, không xét lượng).
+  - `public.get_verified_unit_conversions(p_ingredient_ids)` (`20261130031704`): DEFINER, chỉ `authenticated`. Trả `(ingredient_id, unit, grams_per_unit)` của các dòng `nutrition_unit_conversions` **đã xác minh và gắn với một nguyên liệu** (không trả `verified_by`, không trả quy tắc chung). App dùng để quy đổi thể tích hoặc số cái sang gram, luôn ghi là xấp xỉ.
 
 ## 6. Storage
 

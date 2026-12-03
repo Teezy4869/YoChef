@@ -1,0 +1,366 @@
+{
+ "metadata": {
+  "vulnerabilities": {
+   "info": 0,
+   "low": 0,
+   "moderate": 28,
+   "high": 0,
+   "critical": 0,
+   "total": 28
+  },
+  "dependencies": {
+   "prod": 520,
+   "dev": 838,
+   "optional": 58,
+   "peer": 29,
+   "peerOptional": 0,
+   "total": 1380
+  }
+ },
+ "vulnerabilities": {
+  "@expo/cli": {
+   "severity": "moderate",
+   "isDirect": false,
+   "via": [
+    "glob"
+   ],
+   "fixAvailable": true
+  },
+  "@expo/fingerprint": {
+   "severity": "moderate",
+   "isDirect": false,
+   "via": [
+    "glob",
+    "minimatch"
+   ],
+   "fixAvailable": {
+    "name": "expo",
+    "version": "52.0.49",
+    "isSemVerMajor": true
+   }
+  },
+  "@jest/core": {
+   "severity": "moderate",
+   "isDirect": false,
+   "via": [
+    "@jest/reporters",
+    "@jest/transform",
+    "jest-config",
+    "jest-resolve-dependencies",
+    "jest-runner",
+    "jest-runtime",
+    "jest-snapshot"
+   ],
+   "fixAvailable": {
+    "name": "jest",
+    "version": "29.7.0",
+    "isSemVerMajor": true
+   }
+  },
+  "@jest/expect": {
+   "severity": "moderate",
+   "isDirect": false,
+   "via": [
+    "jest-snapshot"
+   ],
+   "fixAvailable": {
+    "name": "jest",
+    "version": "29.7.0",
+    "isSemVerMajor": true
+   }
+  },
+  "@jest/globals": {
+   "severity": "moderate",
+   "isDirect": false,
+   "via": [
+    "@jest/expect"
+   ],
+   "fixAvailable": {
+    "name": "jest",
+    "version": "29.7.0",
+    "isSemVerMajor": true
+   }
+  },
+  "@jest/reporters": {
+   "severity": "moderate",
+   "isDirect": false,
+   "via": [
+    "@jest/transform",
+    "glob"
+   ],
+   "fixAvailable": {
+    "name": "jest",
+    "version": "29.7.0",
+    "isSemVerMajor": true
+   }
+  },
+  "@jest/transform": {
+   "severity": "moderate",
+   "isDirect": false,
+   "via": [
+    "babel-plugin-istanbul"
+   ],
+   "fixAvailable": {
+    "name": "jest",
+    "version": "29.7.0",
+    "isSemVerMajor": true
+   }
+  },
+  "@typescript-eslint/eslint-plugin": {
+   "severity": "moderate",
+   "isDirect": false,
+   "via": [
+    "@typescript-eslint/type-utils",
+    "@typescript-eslint/utils"
+   ],
+   "fixAvailable": true
+  },
+  "@typescript-eslint/parser": {
+   "severity": "moderate",
+   "isDirect": false,
+   "via": [
+    "@typescript-eslint/typescript-estree"
+   ],
+   "fixAvailable": true
+  },
+  "@typescript-eslint/type-utils": {
+   "severity": "moderate",
+   "isDirect": false,
+   "via": [
+    "@typescript-eslint/typescript-estree",
+    "@typescript-eslint/utils"
+   ],
+   "fixAvailable": true
+  },
+  "@typescript-eslint/typescript-estree": {
+   "severity": "moderate",
+   "isDirect": false,
+   "via": [
+    "minimatch"
+   ],
+   "fixAvailable": true
+  },
+  "@typescript-eslint/utils": {
+   "severity": "moderate",
+   "isDirect": false,
+   "via": [
+    "@typescript-eslint/typescript-estree"
+   ],
+   "fixAvailable": true
+  },
+  "babel-jest": {
+   "severity": "moderate",
+   "isDirect": false,
+   "via": [
+    "@jest/transform",
+    "babel-plugin-istanbul"
+   ],
+   "fixAvailable": {
+    "name": "jest",
+    "version": "29.7.0",
+    "isSemVerMajor": true
+   }
+  },
+  "babel-plugin-istanbul": {
+   "severity": "moderate",
+   "isDirect": false,
+   "via": [
+    "test-exclude"
+   ],
+   "fixAvailable": {
+    "name": "jest",
+    "version": "29.7.0",
+    "isSemVerMajor": true
+   }
+  },
+  "expo": {
+   "severity": "moderate",
+   "isDirect": true,
+   "via": [
+    "@expo/fingerprint"
+   ],
+   "fixAvailable": {
+    "name": "expo",
+    "version": "52.0.49",
+    "isSemVerMajor": true
+   }
+  },
+  "glob": {
+   "severity": "moderate",
+   "isDirect": false,
+   "via": [
+    {
+     "title": "Glob: AbortSignal cancellation bypass allows post-timeout filesystem traversal",
+     "url": "https://github.com/advisories/GHSA-3g3m-2fjr-6pw4",
+     "range": ">=9.0.0 <=14.0.1"
+    },
+    "minimatch"
+   ],
+   "fixAvailable": {
+    "name": "expo",
+    "version": "52.0.49",
+    "isSemVerMajor": true
+   }
+  },
+  "jest": {
+   "severity": "moderate",
+   "isDirect": true,
+   "via": [
+    "@jest/core",
+    "jest-cli"
+   ],
+   "fixAvailable": {
+    "name": "jest",
+    "version": "29.7.0",
+    "isSemVerMajor": true
+   }
+  },
+  "jest-circus": {
+   "severity": "moderate",
+   "isDirect": false,
+   "via": [
+    "@jest/expect",
+    "jest-runtime",
+    "jest-snapshot"
+   ],
+   "fixAvailable": {
+    "name": "jest",
+    "version": "29.7.0",
+    "isSemVerMajor": true
+   }
+  },
+  "jest-cli": {
+   "severity": "moderate",
+   "isDirect": false,
+   "via": [
+    "@jest/core",
+    "jest-config"
+   ],
+   "fixAvailable": {
+    "name": "jest",
+    "version": "29.7.0",
+    "isSemVerMajor": true
+   }
+  },
+  "jest-config": {
+   "severity": "moderate",
+   "isDirect": false,
+   "via": [
+    "babel-jest",
+    "glob",
+    "jest-circus",
+    "jest-runner"
+   ],
+   "fixAvailable": {
+    "name": "jest",
+    "version": "29.7.0",
+    "isSemVerMajor": true
+   }
+  },
+  "jest-expo": {
+   "severity": "moderate",
+   "isDirect": true,
+   "via": [
+    "jest-watch-typeahead"
+   ],
+   "fixAvailable": {
+    "name": "jest-expo",
+    "version": "58.0.6",
+    "isSemVerMajor": true
+   }
+  },
+  "jest-resolve-dependencies": {
+   "severity": "moderate",
+   "isDirect": false,
+   "via": [
+    "jest-snapshot"
+   ],
+   "fixAvailable": {
+    "name": "jest",
+    "version": "29.7.0",
+    "isSemVerMajor": true
+   }
+  },
+  "jest-runner": {
+   "severity": "moderate",
+   "isDirect": false,
+   "via": [
+    "@jest/transform",
+    "jest-runtime"
+   ],
+   "fixAvailable": {
+    "name": "jest",
+    "version": "29.7.0",
+    "isSemVerMajor": true
+   }
+  },
+  "jest-runtime": {
+   "severity": "moderate",
+   "isDirect": false,
+   "via": [
+    "@jest/globals",
+    "@jest/transform",
+    "glob",
+    "jest-snapshot"
+   ],
+   "fixAvailable": {
+    "name": "jest",
+    "version": "29.7.0",
+    "isSemVerMajor": true
+   }
+  },
+  "jest-snapshot": {
+   "severity": "moderate",
+   "isDirect": false,
+   "via": [
+    "@jest/transform"
+   ],
+   "fixAvailable": {
+    "name": "jest",
+    "version": "29.7.0",
+    "isSemVerMajor": true
+   }
+  },
+  "jest-watch-typeahead": {
+   "severity": "moderate",
+   "isDirect": false,
+   "via": [
+    "jest"
+   ],
+   "fixAvailable": {
+    "name": "jest-expo",
+    "version": "58.0.6",
+    "isSemVerMajor": true
+   }
+  },
+  "minimatch": {
+   "severity": "moderate",
+   "isDirect": false,
+   "via": [
+    {
+     "title": "minimatch has potential denial of service via globparts amplification",
+     "url": "https://github.com/advisories/GHSA-g3hv-75wg-m249",
+     "range": ">=7.0.0 <11.0.1"
+    }
+   ],
+   "fixAvailable": {
+    "name": "expo",
+    "version": "52.0.49",
+    "isSemVerMajor": true
+   }
+  },
+  "test-exclude": {
+   "severity": "moderate",
+   "isDirect": false,
+   "via": [
+    "glob",
+    "minimatch"
+   ],
+   "fixAvailable": {
+    "name": "jest",
+    "version": "29.7.0",
+    "isSemVerMajor": true
+   }
+  }
+ }
+}
