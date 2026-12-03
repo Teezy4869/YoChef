@@ -242,7 +242,7 @@ function SearchFilterSheet({
 
       {categories.length > 0 ? (
         <View style={styles.section}>
-          <AppText variant="label">Danh mục (chọn nhiều)</AppText>
+          <AppText variant="label">Danh mục</AppText>
           <View style={styles.wrapRow}>
             {categories.map((cat) => (
               <Chip
@@ -262,7 +262,7 @@ function SearchFilterSheet({
       ) : null}
 
       <View style={styles.section}>
-        <AppText variant="label">Độ khó (chọn nhiều)</AppText>
+        <AppText variant="label">Độ khó</AppText>
         <View style={styles.wrapRow}>
           {DIFFICULTIES.map((diff) => (
             <Chip
