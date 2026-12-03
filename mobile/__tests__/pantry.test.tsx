@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 
 import App from '@/app/App';
 import {
@@ -217,5 +217,68 @@ describe('recipe availability, warning modal, home matching & cooking deduction'
     fireEvent.press(screen.getByTestId('confirm-deduct-btn'));
     await screen.findByTestId('recipe-detail');
     expect(fake.tables.user_pantry).toHaveLength(0);
+  });
+});
+
+// Fridge audit YC-INV-03/05/06: changing a unit converts, it never relabels.
+describe('pantry editor unit conversion', () => {
+  const openEditor = async (label: string) => {
+    fireEvent.press(await screen.findByRole('button', { name: /^Đi chợ/ }));
+    fireEvent.press(await screen.findByTestId('segment-pantry'));
+    fireEvent.press(await screen.findByRole('button', { name: label }));
+    return screen.findByTestId('pantry-edit-modal');
+  };
+
+  it('converts 500 g to 0,5 kg when the unit changes, and saves the converted amount', async () => {
+    const fake = setup([{ ingredient_id: ING_BEEF, quantity: 500, unit: 'g' }]);
+    const modal = await openEditor('Thịt bò, 500 g');
+    fireEvent.press(within(modal).getByRole('button', { name: 'kg' }));
+    expect(within(modal).getByLabelText('Số lượng hiện có').props.value).toBe('0,5');
+    expect(within(modal).getByTestId('pantry-conversion-note')).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: 'Lưu thay đổi' }));
+    expect(await screen.findByText('½ kg')).toBeTruthy();
+    expect(fake.tables.user_pantry[0]).toMatchObject({ quantity: 0.5, unit: 'kg' });
+  });
+
+  it('clears the amount instead of reinterpreting it when units cannot be converted', async () => {
+    // Salt by the spoon (volume) to grams (mass) needs a density nobody verified.
+    setup([{ ingredient_id: ING_SALT, quantity: 2, unit: 'muỗng cà phê' }]);
+    const modal = await openEditor('Muối, 2 muỗng cà phê');
+    fireEvent.press(within(modal).getByRole('button', { name: 'g' }));
+    expect(within(modal).getByLabelText('Số lượng hiện có').props.value).toBe('');
+    expect(within(modal).getByText(/Không quy đổi được muỗng cà phê sang g/)).toBeTruthy();
+  });
+
+  it('offers no gram choice for pieces when no factor is verified', async () => {
+    setup([{ ingredient_id: ING_EGG, quantity: 6, unit: 'quả' }]);
+    const modal = await openEditor('Trứng gà, 6 quả');
+    expect(within(modal).queryByRole('button', { name: 'g' })).toBeNull();
+  });
+
+  it('uses a verified per-ingredient factor and says the result is approximate', async () => {
+    const fake = createFakeSupabase(fakeSession({ id: USER }));
+    fake.catalog.ingredients = CATALOG_INGREDIENTS;
+    fake.tables.user_pantry = [
+      { id: 'p-1', user_id: USER, ingredient_id: ING_EGG, quantity: 6, unit: 'quả', created_at: '2026-11-24T00:00:00Z', updated_at: '2026-11-24T00:00:00Z' },
+    ];
+    fake.tables.unit_conversions = [{ ingredient_id: ING_EGG, unit: 'quả', grams_per_unit: 50 }];
+    render(<App rawEnv={ENV} createClient={() => fake.client} />);
+    const modal = await openEditor('Trứng gà, 6 quả');
+    await waitFor(() => expect(fake.rpc).toHaveBeenCalledWith('get_verified_unit_conversions', { p_ingredient_ids: [ING_EGG] }));
+    fireEvent.press(within(modal).getByRole('button', { name: 'g' }));
+    expect(within(modal).getByLabelText('Số lượng hiện có').props.value).toBe('300');
+    expect(within(modal).getByText(/Đã quy đổi xấp xỉ/)).toBeTruthy();
+  });
+});
+
+describe('recipe availability with units that cannot be compared', () => {
+  it('says the stock cannot be compared instead of claiming it is enough', async () => {
+    // The recipe needs 2 quả eggs; the pantry holds eggs measured in g.
+    setup([{ ingredient_id: ING_EGG, quantity: 120, unit: 'g' }]);
+    await screen.findByText('Bò né');
+    fireEvent.press(screen.getByRole('button', { name: /^Bò né\./ }));
+    await screen.findByTestId('recipe-detail');
+    expect(await screen.findByText('Tủ có 120 g, chưa so được với quả')).toBeTruthy();
+    expect(screen.queryByText('Đã có trong tủ (120 g)')).toBeNull();
   });
 });

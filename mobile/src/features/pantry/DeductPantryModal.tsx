@@ -81,9 +81,9 @@ export function DeductPantryModal({
       if (scaled !== null && line.unit) {
         const converted = convertPantryQty(scaled, line.unit, pItem.unit);
         if (converted === null) {
-          // Incompatible unit systems: ask user in the pantry's unit, default 0/1 capped at stock.
+          // Units cannot be compared: no guessed amount, the user types one in the pantry's unit.
           deductUnit = pItem.unit;
-          defaultQty = Math.min(1, pItem.quantity);
+          defaultQty = 0;
         }
       } else if (scaled === null) {
         // To taste: don't pre-fill full stock deduction; let user optionally edit.

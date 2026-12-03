@@ -18,6 +18,7 @@ import { colors, radius, shadows, spacing, touchTarget } from "@/theme/tokens";
 import {
   availableUnitsFor,
   fetchCatalogIngredients,
+  fetchUnitConversions,
   foldVi,
   PANTRY_GROUP_LABEL,
   PANTRY_GROUP_ORDER,
@@ -25,6 +26,11 @@ import {
   type PantryGroup,
   type PantryItem,
 } from "./pantryApi";
+import {
+  convertQuantity,
+  standardChoicesFor,
+  type IngredientFactors,
+} from "./units";
 import type { usePantry } from "./usePantry";
 
 type PantryState = ReturnType<typeof usePantry>;
@@ -64,6 +70,30 @@ export function PantryTab({
   // Pantry search & detail modal state
   const [filterQuery, setFilterQuery] = useState("");
   const [editing, setEditing] = useState<PantryItem | null>(null);
+  const [editFactors, setEditFactors] = useState<{
+    ingredientId: string;
+    factors: IngredientFactors;
+  } | null>(null);
+
+  // Verified per-ingredient factors (volume or pieces -> grams). Without them the
+  // editor still converts standard units; it never invents a factor.
+  const editingIngredientId = editing?.ingredientId ?? null;
+  useEffect(() => {
+    if (!editingIngredientId) return;
+    let active = true;
+    fetchUnitConversions(supabase, [editingIngredientId]).then(
+      (map) =>
+        active &&
+        setEditFactors({
+          ingredientId: editingIngredientId,
+          factors: map.get(editingIngredientId) ?? {},
+        }),
+      () => undefined,
+    );
+    return () => {
+      active = false;
+    };
+  }, [supabase, editingIngredientId]);
 
   useEffect(() => {
     let active = true;
@@ -344,6 +374,11 @@ export function PantryTab({
       {editing ? (
         <PantryEditModal
           item={editing}
+          factors={
+            editFactors?.ingredientId === editing.ingredientId
+              ? editFactors.factors
+              : undefined
+          }
           onClose={() => setEditing(null)}
           onSave={async (qty, unit) => {
             const ok = await pantry.updateItem(editing.id, {
@@ -362,27 +397,61 @@ export function PantryTab({
   );
 }
 
+const toInputText = (n: number) => String(Number(n.toFixed(4))).replace(".", ",");
+
 function PantryEditModal({
   item,
+  factors,
   onClose,
   onSave,
   onDelete,
 }: {
   item: PantryItem;
+  factors?: IngredientFactors;
   onClose: () => void;
   onSave: (quantity: number, unit: string) => Promise<void>;
   onDelete: () => Promise<void>;
 }) {
-  const [qtyText, setQtyText] = useState(
-    String(item.quantity).replace(".", ","),
+  const [qtyText, setQtyText] = useState(toInputText(item.quantity));
+  const units = useMemo(
+    () =>
+      Array.from(
+        new Set([
+          item.unit,
+          ...availableUnitsFor(item.commonUnits),
+          ...standardChoicesFor(item.unit),
+          // A verified grams-per-unit factor makes grams a meaningful choice.
+          ...(factors && Object.keys(factors).length > 0 ? ["g"] : []),
+        ]),
+      ),
+    [item.commonUnits, item.unit, factors],
   );
-  const units = useMemo(() => {
-    const base = availableUnitsFor(item.commonUnits);
-    return base.includes(item.unit) ? base : [item.unit, ...base];
-  }, [item.commonUnits, item.unit]);
   const [unit, setUnit] = useState(item.unit);
+  const [conversionNote, setConversionNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  // Changing the unit converts the amount; it never relabels it (500 g must not become 500 kg).
+  const changeUnit = (next: string) => {
+    if (next === unit) return;
+    const typed = qtyText.trim();
+    const current = typed ? Number(typed.replace(",", ".")) : null;
+    const r = convertQuantity(current, unit, next, factors);
+    setUnit(next);
+    if (r.ok) {
+      setQtyText(toInputText(r.value));
+      setConversionNote(
+        `${r.approximate ? "Đã quy đổi xấp xỉ" : "Đã quy đổi"}: ${typed} ${unit} ≈ ${toInputText(r.value)} ${next}.`,
+      );
+    } else if (r.reason === "incompatible") {
+      setQtyText("");
+      setConversionNote(
+        `Không quy đổi được ${unit} sang ${next} cho nguyên liệu này. Hãy nhập lại số lượng theo ${next}.`,
+      );
+    } else {
+      setConversionNote(null);
+    }
+  };
 
   const handleSave = async () => {
     const parsed = Number(qtyText.trim().replace(",", "."));
@@ -447,11 +516,14 @@ function PantryEditModal({
                 key={u}
                 label={u}
                 selected={unit === u}
-                onPress={() => setUnit(u)}
+                onPress={() => changeUnit(u)}
               />
             ))}
           </View>
         </View>
+        {conversionNote ? (
+          <Banner tone="info" message={conversionNote} testID="pantry-conversion-note" />
+        ) : null}
         {error ? <Banner tone="error" message={error} /> : null}
       </View>
     </BottomSheetModal>

@@ -89,6 +89,13 @@ export function IngredientRows({
                         : "Không đủ"}
                     </AppText>
                   </View>
+                ) : av.status === "unverified" && av.pantryItem ? (
+                  <View style={[styles.badge, styles.badgeWarn]}>
+                    <AppIcon name="help-circle-outline" size={14} tone="primary" />
+                    <AppText variant="caption" tone="primary">
+                      {`Tủ có ${formatQuantity(av.pantryItem.quantity, true)} ${av.pantryItem.unit}, chưa so được với ${i.unit ?? "đơn vị món"}`}
+                    </AppText>
+                  </View>
                 ) : av.status === "missing" ? (
                   <View style={[styles.badge, styles.badgeWarn]}>
                     <AppIcon

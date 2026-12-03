@@ -7,6 +7,7 @@ import {
   asText,
   fail,
   one,
+  RecipeError,
 } from "@/features/recipes/recipeApi";
 import { shownQuantity } from "@/features/recipes/servings";
 import type {
@@ -15,6 +16,8 @@ import type {
   RecipeSummary,
 } from "@/features/recipes/types";
 import type { YoChefClient } from "@/lib/supabase";
+
+import { convertQuantity, normalizeUnit, type IngredientFactors } from "./units";
 
 export type PantryGroup =
   | "meat_seafood"
@@ -73,9 +76,11 @@ export type PantryMatchRecipe = {
   missingCount: number;
 };
 
+/** "unverified": in the pantry, but its unit cannot be compared with the recipe's. */
 export type IngredientAvailabilityStatus =
   | "available"
   | "insufficient"
+  | "unverified"
   | "missing"
   | "optional";
 
@@ -95,145 +100,59 @@ export function foldVi(text: string): string {
     .trim();
 }
 
-const MEAT_KEYWORDS = [
-  "thit",
-  "bo ",
-  "lon ",
-  "heo",
-  "ga ",
-  "vit",
-  "ngan",
-  "ngong",
-  "de ",
-  "cuu",
-  "suon",
-  "ba chi",
-  "ca loc",
-  "ca thu",
-  "ca hoi",
-  "ca chep",
-  "ca ro",
-  "ca tre",
-  "ca basa",
-  "ca ngu",
-  "ca nuc",
-  "ca moi",
-  "ca phe",
-  "tom",
-  "cua",
-  "ghe",
-  "muc",
-  "bach tuoc",
-  "ngao",
-  "so ",
-  "oc ",
-  "trai",
-  "trung",
-  "gio ",
-  "cha ",
-  "xuc xich",
-  "lap xuong",
-  "pate",
-  "gan ",
-  "tim ",
-  "cat ",
-  "luon",
-  "ech",
-];
+// Vietnamese ingredient names start with their head noun ("Thịt bò thăn",
+// "Bột mì", "Nước mắm"), so the group is decided by the longest matching
+// leading word sequence, compared WITH diacritics: folding would merge cá/cà,
+// dầu/đậu and bơ/bò. Substring matching (the previous version) put "Nước",
+// "Bơ" and "Mộc nhĩ" under meat and every "Bột …" or "… tươi" under
+// vegetables (fridge audit YC-INV-07).
+const GROUP_PREFIXES: Record<PantryGroup, string[]> = {
+  meat_seafood: [
+    "thịt", "bò", "lợn", "heo", "gà", "vịt", "ngan", "ngỗng", "dê", "cừu", "thỏ",
+    "chim", "ếch", "đùi", "ức", "cổ cánh", "sườn", "ba chỉ", "chân giò", "giò",
+    "chả", "lạp xưởng", "xúc xích", "pate", "dăm bông", "giăm bông", "nạc",
+    "mỡ", "bì", "bóng bì", "lòng", "gan", "tim", "cật", "bầu dục", "mề",
+    "lưỡi", "phổi", "ruột non", "tiết", "xương", "bao tử", "phi lê", "cá",
+    "tôm", "tép", "cua", "ghẹ", "mực", "bạch tuộc", "ngao", "sò", "ốc", "hến",
+    "trai", "lươn", "rươi", "trứng", "bắp bò", "bóng cá", "đầu cá",
+  ],
+  vegetables: [
+    "rau", "cải", "bắp cải", "cà chua", "cà rốt", "cà tím", "cà pháo", "hành",
+    "tỏi", "ớt", "gừng", "riềng", "nghệ", "sả", "chanh", "nước cốt chanh",
+    "quất", "tắc", "khoai", "bí", "bông bí", "bầu", "mướp", "dưa", "dứa",
+    "dừa", "su hào", "su su", "măng", "nấm", "mộc nhĩ", "giá", "đậu bắp",
+    "đậu cô ve", "đậu hà lan", "hạt đậu hà lan", "quả đậu hà lan", "đậu que",
+    "ngô", "xà lách", "húng", "mùi", "ngò", "tía tô", "kinh giới", "lá",
+    "thì là", "thìa là", "cần", "hẹ", "hoa", "súp lơ", "củ", "chuối", "xoài",
+    "đu đủ", "khế", "me", "quả", "gấc", "sấu", "táo", "cam", "bưởi", "ổi",
+    "nhãn", "mía", "ngó sen", "hạt sen", "nhị sen", "đinh lăng", "dọc mùng",
+    "kiệu",
+  ],
+  spices: [
+    "muối", "đường", "nước mắm", "mắm", "hạt nêm", "bột ngọt", "mì chính",
+    "mỳ chính", "hạt tiêu", "tiêu", "xì dầu", "nước tương", "tương", "dầu ăn",
+    "dầu hào", "dầu mè", "dầu vừng", "dầu thực vật", "dầu chiên", "dầu rán",
+    "dầu gà", "dầu điều", "hạt điều màu", "giấm", "sa tế", "ngũ vị hương",
+    "bột cà ri", "bột nghệ", "ớt bột", "bột canh", "bột gà", "hoa hồi",
+    "thảo quả", "quế", "rau quế", "húng quế", "đinh hương", "nguyệt quế",
+    "hạt mùi", "mật ong", "mật mía", "mạch nha", "nước hàng", "nước màu",
+    "chao", "mẻ", "gia vị", "vani", "mù tạt", "diêm tiêu", "tinh dầu",
+    "sốt", "xốt", "nước sốt", "nước xốt",
+  ],
+  dry_other: [],
+};
 
-const SPICE_KEYWORDS = [
-  "muoi",
-  "duong",
-  "nuoc mam",
-  "mam ",
-  "hat nem",
-  "bot ngot",
-  "mi chinh",
-  "tieu",
-  "xi dau",
-  "nuoc tuong",
-  "tuong ot",
-  "tuong ca",
-  "tuong ban",
-  "dau an",
-  "dau hao",
-  "dau me",
-  "giam",
-  "sa te",
-  "ngu vi huong",
-  "bot nghe",
-  "bot ot",
-  "ot bot",
-  "bot cari",
-  "ca ri",
-  "hoa hoi",
-  "thao qua",
-  "que ",
-  "dinh huong",
-  "ruou nau",
-  "mat ong",
-  "nuoc hang",
-  "nuoc mau",
-  "chao ",
-  "mam tom",
-];
-
-const VEG_KEYWORDS = [
-  "rau",
-  "cai",
-  "ca chua",
-  "ca rot",
-  "ca tim",
-  "ca phao",
-  "hanh",
-  "toi",
-  "ot",
-  "gung",
-  "rieng",
-  "nghe",
-  "sa ",
-  "chanh",
-  "tac ",
-  "quat",
-  "khoai",
-  "bi ",
-  "bau",
-  "muop",
-  "dua",
-  "su hao",
-  "su su",
-  "mang",
-  "nam ",
-  "gia do",
-  "do ",
-  "dau bap",
-  "dau co ve",
-  "dau ha lan",
-  "ngo ",
-  "bap ",
-  "xa lach",
-  "hung ",
-  "mui ",
-  "tia to",
-  "kinh gioi",
-  "la lot",
-  "la chanh",
-  "me chua",
-  "khe",
-  "chuoi",
-  "thom",
-  "xoai",
-  "oi ",
-  "tao",
-  "cam ",
-  "buoi",
-];
+const PREFIX_INDEX: [string, PantryGroup][] = (
+  Object.entries(GROUP_PREFIXES) as [PantryGroup, string[]][]
+)
+  .flatMap(([group, prefixes]) => prefixes.map((p) => [p, group] as [string, PantryGroup]))
+  .sort((a, b) => b[0].length - a[0].length);
 
 export function classifyIngredientGroup(name: string): PantryGroup {
-  const f = ` ${foldVi(name)} `;
-  if (SPICE_KEYWORDS.some((kw) => f.includes(kw))) return "spices";
-  if (VEG_KEYWORDS.some((kw) => f.includes(kw))) return "vegetables";
-  if (MEAT_KEYWORDS.some((kw) => f.includes(kw))) return "meat_seafood";
+  const n = name.trim().toLowerCase().normalize("NFC").replace(/\s+/g, " ");
+  for (const [prefix, group] of PREFIX_INDEX) {
+    if (n === prefix || n.startsWith(`${prefix} `)) return group;
+  }
   return "dry_other";
 }
 
@@ -243,36 +162,35 @@ export function availableUnitsFor(commonUnits: string[]): string[] {
   return unique.length > 0 ? unique : [...FALLBACK_COMMON_UNITS];
 }
 
-const UNIT_FACTORS: Record<string, { group: "mass" | "vol"; factor: number }> =
-  {
-    g: { group: "mass", factor: 1 },
-    gam: { group: "mass", factor: 1 },
-    lạng: { group: "mass", factor: 100 },
-    kg: { group: "mass", factor: 1000 },
-    ml: { group: "vol", factor: 1 },
-    l: { group: "vol", factor: 1000 },
-    lít: { group: "vol", factor: 1000 },
-    lit: { group: "vol", factor: 1000 },
-    "muỗng cà phê": { group: "vol", factor: 5 },
-    "thìa cà phê": { group: "vol", factor: 5 },
-    "muỗng canh": { group: "vol", factor: 15 },
-    "thìa canh": { group: "vol", factor: 15 },
-  };
-
+/** Standard-unit conversion only (no per-ingredient factor); same rules as the database. */
 export function convertPantryQty(
   qty: number,
   fromUnit: string | null,
   toUnit: string | null,
 ): number | null {
-  if (!Number.isFinite(qty) || qty <= 0) return null;
-  const f = (fromUnit ?? "").trim().toLowerCase();
-  const t = (toUnit ?? "").trim().toLowerCase();
-  if (!f || !t) return null;
-  if (f === t) return qty;
-  const fromDef = UNIT_FACTORS[f];
-  const toDef = UNIT_FACTORS[t];
-  if (!fromDef || !toDef || fromDef.group !== toDef.group) return null;
-  return Math.round(((qty * fromDef.factor) / toDef.factor) * 10000) / 10000;
+  const r = convertQuantity(qty, fromUnit, toUnit);
+  return r.ok ? r.value : null;
+}
+
+/** Verified grams-per-unit factors for these ingredients, keyed by ingredient id. */
+export async function fetchUnitConversions(
+  client: YoChefClient,
+  ingredientIds: string[],
+): Promise<Map<string, IngredientFactors>> {
+  const out = new Map<string, IngredientFactors>();
+  if (ingredientIds.length === 0) return out;
+  const { data, error } = await client.rpc("get_verified_unit_conversions", {
+    p_ingredient_ids: ingredientIds,
+  });
+  if (error) fail(error, "Không tải được quy đổi đơn vị.");
+  for (const row of (data ?? []) as Record<string, unknown>[]) {
+    const id = asText(row.ingredient_id);
+    const unit = normalizeUnit(asText(row.unit));
+    const grams = asNumber(row.grams_per_unit);
+    if (!id || !unit || grams === null || grams <= 0) continue;
+    out.set(id, { ...(out.get(id) ?? {}), [unit]: grams });
+  }
+  return out;
 }
 
 function toCatalogIngredient(r: Record<string, unknown>): CatalogIngredient {
@@ -363,6 +281,10 @@ export async function addOrMergePantryItems(
     p_shopping_item_ids:
       shoppingItemIds && shoppingItemIds.length > 0 ? shoppingItemIds : null,
   });
+  if (error?.code === "22023" && /cannot be converted/.test(error.message ?? ""))
+    throw new RecipeError(
+      "Đơn vị này không quy đổi được sang đơn vị đang lưu trong tủ (ví dụ quả và g). Hãy chọn đúng đơn vị trong tủ, hoặc sửa nguyên liệu trong tủ trước.",
+    );
   if (error) fail(error, "Không cập nhật được tủ lạnh.");
 }
 
@@ -491,10 +413,10 @@ export function checkRecipeAvailability(
       line.unit,
       pantryItem.unit,
     );
-    if (
-      neededInPantry !== null &&
-      pantryItem.quantity + 1e-6 < neededInPantry
-    ) {
+    if (neededInPantry === null) {
+      return { line, status: "unverified", neededQty, pantryItem };
+    }
+    if (pantryItem.quantity + 1e-6 < neededInPantry) {
       return { line, status: "insufficient", neededQty, pantryItem };
     }
 

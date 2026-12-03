@@ -257,4 +257,16 @@ check('sign out', logout.status === 204, `HTTP ${logout.status}`);
 const refresh = await call('/auth/v1/token?grant_type=refresh_token', { method: 'POST', ...jsonBody({ refresh_token: refreshToken }) });
 check('refresh token revoked after sign out', refresh.status >= 400 && !refresh.body?.access_token, `HTTP ${refresh.status}`);
 
+// --- Forged sessions (security audit YC-SEC-T1): read-only requests ------------
+// A token whose signature was altered, and a token that is not a JWT at all, must
+// never act as a signed-in user (PostgREST answers 401 before any RLS runs).
+if (token) {
+  const [h, p, s] = token.split('.');
+  const tampered = `${h}.${p}.${(s[0] === 'A' ? 'B' : 'A') + s.slice(1)}`;
+  const forged = await call('/rest/v1/profiles?select=id&limit=1', { token: tampered });
+  check('a token with an altered signature is refused', forged.status === 401, `HTTP ${forged.status}`);
+  const garbage = await call('/rest/v1/profiles?select=id&limit=1', { token: 'not-a-jwt' });
+  check('a malformed token is refused', garbage.status === 401, `HTTP ${garbage.status}`);
+}
+
 finish();

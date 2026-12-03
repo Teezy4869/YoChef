@@ -139,11 +139,11 @@ export function createFakeSupabase(initial: Session | null = null) {
           });
         } else {
           const conv = convertFakeUnit(qty, unit, String(existing.unit));
-          if (conv !== null) existing.quantity = Number(existing.quantity) + conv;
-          else {
-            existing.quantity = qty;
-            existing.unit = unit;
+          // Like the database (20261130031652): stock in another unit is never overwritten.
+          if (conv === null) {
+            return { data: null, error: { message: `unit "${unit}" cannot be converted to the stock unit "${String(existing.unit)}"`, code: '22023' } };
           }
+          existing.quantity = Number(existing.quantity) + conv;
           existing.updated_at = new Date().toISOString();
         }
       }
@@ -165,17 +165,22 @@ export function createFakeSupabase(initial: Session | null = null) {
         const ingId = String(it.ingredient_id ?? '');
         const qty = Number(it.quantity);
         const unit = it.unit ? String(it.unit) : null;
-        if (!ingId || !(qty > 0)) continue;
+        if (!ingId || !(qty > 0) || !unit) continue;
         const idx = pantryRows.findIndex((r) => r.user_id === uid && r.ingredient_id === ingId);
         if (idx < 0) continue;
         const row = pantryRows[idx];
-        const ded = unit ? convertFakeUnit(qty, unit, String(row.unit)) : qty;
+        const ded = convertFakeUnit(qty, unit, String(row.unit));
         if (ded !== null && ded > 0) {
           if (Number(row.quantity) <= ded) pantryRows.splice(idx, 1);
           else row.quantity = Number(row.quantity) - ded;
         }
       }
       return { data: null, error: null };
+    }
+    if (fn === 'get_verified_unit_conversions') {
+      if (!session) return { data: null, error: { message: 'permission denied', code: '42501' } };
+      const ids = new Set(Array.isArray(args.p_ingredient_ids) ? args.p_ingredient_ids.map(String) : []);
+      return { data: (tables.unit_conversions ?? []).filter((c) => ids.has(String(c.ingredient_id))), error: null };
     }
     if (fn === 'match_recipes_from_pantry') {
       const uid = session?.user.id;
