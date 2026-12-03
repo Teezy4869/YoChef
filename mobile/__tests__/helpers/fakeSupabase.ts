@@ -116,6 +116,105 @@ export function createFakeSupabase(initial: Session | null = null) {
       const limit = Number(args.p_limit ?? 20);
       return { data: rows.slice(offset, offset + limit).map((r) => ({ ...r, total_count: rows.length })), error: null };
     }
+    if (fn === 'search_recipes_advanced') {
+      const terms = fold(String(args.p_query ?? '')).split(/\s+/).filter(Boolean);
+      const catSlugs = Array.isArray(args.p_category_slugs) ? args.p_category_slugs.map(String) : [];
+      const diffs = Array.isArray(args.p_difficulties) ? args.p_difficulties.map(String) : [];
+      const incIds = Array.isArray(args.p_include_ingredient_ids) ? args.p_include_ingredient_ids.map(String) : [];
+      const excIds = Array.isArray(args.p_exclude_ingredient_ids) ? args.p_exclude_ingredient_ids.map(String) : [];
+      const minMin = args.p_min_total_minutes == null ? null : Number(args.p_min_total_minutes);
+      const maxMin = args.p_max_total_minutes == null ? null : Number(args.p_max_total_minutes);
+      const minServ = args.p_min_servings == null ? null : Number(args.p_min_servings);
+      const maxServ = args.p_max_servings == null ? null : Number(args.p_max_servings);
+      const minRating = args.p_min_rating == null ? null : Number(args.p_min_rating);
+      const hasVideo = args.p_has_video === true;
+      const pantryMode = args.p_pantry_mode === 'boost' || args.p_pantry_mode === 'full_only' ? args.p_pantry_mode : null;
+      const uid = session?.user.id ?? null;
+      const myPantryIds = new Set(
+        uid ? (tables.user_pantry ?? []).filter((p) => p.user_id === uid).map((p) => String(p.ingredient_id)) : [],
+      );
+
+      let rows = catalog.recipes.map((r) => {
+        const ingIds = Array.isArray(r.ingredient_ids) ? r.ingredient_ids.map(String) : [];
+        const matchedCount = pantryMode ? ingIds.filter((id) => myPantryIds.has(id)).length : null;
+        const requiredCount = pantryMode ? ingIds.length : null;
+        const missingCount = pantryMode && matchedCount !== null && requiredCount !== null
+          ? Math.max(0, requiredCount - matchedCount)
+          : null;
+        return {
+          ...r,
+          avg_score: r.avg_score ?? null,
+          rating_count: r.rating_count ?? null,
+          has_video: r.has_video === true,
+          matched_count: matchedCount,
+          required_count: requiredCount,
+          missing_count: missingCount,
+        };
+      });
+
+      rows = rows.filter((r) => {
+        const rRecord = r as Record<string, unknown>;
+        const ingIds = Array.isArray(rRecord.ingredient_ids) ? rRecord.ingredient_ids.map(String) : [];
+        const hay = fold(`${String(rRecord.name ?? '')} ${String(rRecord.description ?? '')}`);
+        if (!terms.every((t) => hay.includes(t))) return false;
+        if (catSlugs.length > 0 && !catSlugs.includes(String(rRecord.category_slug ?? ''))) return false;
+        if (diffs.length > 0 && !diffs.includes(String(rRecord.difficulty ?? ''))) return false;
+        if (minMin !== null || maxMin !== null) {
+          if (rRecord.prep_time_minutes == null || rRecord.cook_time_minutes == null) return false;
+          const total = Number(rRecord.prep_time_minutes) + Number(rRecord.cook_time_minutes);
+          if (minMin !== null && total < minMin) return false;
+          if (maxMin !== null && total > maxMin) return false;
+        }
+        if (minServ !== null || maxServ !== null) {
+          if (rRecord.default_servings == null) return false;
+          const s = Number(rRecord.default_servings);
+          if (minServ !== null && s < minServ) return false;
+          if (maxServ !== null && s > maxServ) return false;
+        }
+        if (incIds.length > 0 && !incIds.every((id) => ingIds.includes(id))) return false;
+        if (excIds.length > 0 && excIds.some((id) => ingIds.includes(id))) return false;
+        if (minRating !== null && (rRecord.avg_score == null || Number(rRecord.avg_score) < minRating)) return false;
+        if (hasVideo && rRecord.has_video !== true) return false;
+        if (pantryMode === 'boost' && !(Number(rRecord.matched_count ?? 0) > 0)) return false;
+        if (pantryMode === 'full_only' && (Number(rRecord.required_count ?? 0) === 0 || Number(rRecord.missing_count ?? 1) > 0)) {
+          return false;
+        }
+        return true;
+      });
+
+      const sortBy = String(args.p_sort_by ?? 'relevance');
+      if (sortBy === 'fastest') {
+        rows.sort((a, b) => {
+          const ar = a as Record<string, unknown>;
+          const br = b as Record<string, unknown>;
+          const at = ar.prep_time_minutes != null && ar.cook_time_minutes != null ? Number(ar.prep_time_minutes) + Number(ar.cook_time_minutes) : Infinity;
+          const bt = br.prep_time_minutes != null && br.cook_time_minutes != null ? Number(br.prep_time_minutes) + Number(br.cook_time_minutes) : Infinity;
+          return at - bt;
+        });
+      } else if (sortBy === 'rating') {
+        rows.sort((a, b) => {
+          const ar = a as Record<string, unknown>;
+          const br = b as Record<string, unknown>;
+          return Number(br.avg_score ?? -1) - Number(ar.avg_score ?? -1);
+        });
+      }
+
+      const offset = Number(args.p_offset ?? 0);
+      const limit = Number(args.p_limit ?? 20);
+      return { data: rows.slice(offset, offset + limit).map((r) => ({ ...r, total_count: rows.length })), error: null };
+    }
+    if (fn === 'suggest_search_terms') {
+      const q = fold(String(args.p_query ?? ''));
+      if (!q) return { data: [], error: null };
+      const lim = Number(args.p_limit ?? 8);
+      const recipeMatches = catalog.recipes
+        .filter((r) => fold(String(r.name ?? '')).includes(q))
+        .map((r) => ({ kind: 'recipe', id: String(r.id), label: String(r.name), slug: String(r.slug) }));
+      const ingMatches = catalog.ingredients
+        .filter((i) => fold(`${i.name} ${i.aliases.join(' ')}`).includes(q))
+        .map((i) => ({ kind: 'ingredient', id: i.id, label: i.name, slug: i.slug }));
+      return { data: [...recipeMatches, ...ingMatches].slice(0, lim), error: null };
+    }
     if (fn === 'add_or_merge_pantry_items') {
       if (!session) return { data: null, error: { message: 'Authentication required', code: '42501' } };
       const uid = session.user.id;

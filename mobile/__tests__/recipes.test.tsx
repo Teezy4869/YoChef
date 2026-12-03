@@ -120,19 +120,24 @@ describe('recipe list screen', () => {
     expect(await screen.findByText('Món 1')).toBeTruthy();
   });
 
-  it('searches without accents, after the debounce', async () => {
+  it('opens the search screen from Home and searches without accents after debounce', async () => {
     jest.useFakeTimers();
     try {
       const fake = setup([row(1, { name: 'Thịt lợn kho' }), row(2, { name: 'Canh chua' })]);
       await screen.findByText('Thịt lợn kho');
-      fireEvent.changeText(screen.getByLabelText('Tìm công thức'), 'thit lon');
-      expect(fake.rpc).toHaveBeenCalledTimes(1); // typing alone does not search
+      fireEvent.press(screen.getByTestId('home-search-trigger'));
+      const input = await screen.findByTestId('search-screen-input');
+      fireEvent.changeText(input, 'thit lon');
       await act(async () => {
         jest.advanceTimersByTime(400);
       });
-      await waitFor(() => expect(screen.queryByText('Canh chua')).toBeNull());
-      expect(screen.getByText('Thịt lợn kho')).toBeTruthy();
-      expect(fake.rpc).toHaveBeenLastCalledWith('search_recipes', expect.objectContaining({ p_query: 'thit lon' }));
+      await waitFor(() =>
+        expect(fake.rpc).toHaveBeenCalledWith(
+          'search_recipes_advanced',
+          expect.objectContaining({ p_query: 'thit lon' }),
+        ),
+      );
+      expect(screen.getAllByText('Thịt lợn kho').length).toBeGreaterThanOrEqual(1);
     } finally {
       jest.useRealTimers();
     }

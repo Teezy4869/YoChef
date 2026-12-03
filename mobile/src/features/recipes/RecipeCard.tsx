@@ -245,7 +245,11 @@ export function RecipeCard({
             {recipe.name}
           </AppText>
 
-          {time || servings || difficulty ? (
+          {time ||
+          servings ||
+          difficulty ||
+          (recipe.avgScore != null && (recipe.ratingCount ?? 0) > 0) ||
+          recipe.hasVideo ? (
             <View style={styles.metaRow}>
               {time ? (
                 <View style={styles.metaChip}>
@@ -278,6 +282,30 @@ export function RecipeCard({
                     ]}
                   >
                     {difficulty}
+                  </AppText>
+                </View>
+              ) : null}
+              {recipe.avgScore != null && (recipe.ratingCount ?? 0) > 0 ? (
+                <View style={styles.metaChip} testID="recipe-card-rating">
+                  <AppIcon name="star" size={13} tone="star" />
+                  <AppText variant="caption" tone="muted">
+                    {`${recipe.avgScore.toFixed(1)} (${recipe.ratingCount})`}
+                  </AppText>
+                </View>
+              ) : null}
+              {recipe.hasVideo ? (
+                <View style={styles.videoBadge} testID="recipe-card-video">
+                  <AppIcon
+                    name="play-circle-outline"
+                    size={13}
+                    tone="primary"
+                  />
+                  <AppText
+                    variant="caption"
+                    tone="primary"
+                    style={styles.videoBadgeText}
+                  >
+                    Video
                   </AppText>
                 </View>
               ) : null}
@@ -505,6 +533,19 @@ const styles = StyleSheet.create({
   },
   difficultyText: {
     fontWeight: "600",
+  },
+  videoBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 3,
+    backgroundColor: colors.primarySoft,
+    borderRadius: radius.sm,
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+  },
+  videoBadgeText: {
+    fontWeight: "600",
+    fontSize: 12,
   },
   badge: {
     flexDirection: "row",

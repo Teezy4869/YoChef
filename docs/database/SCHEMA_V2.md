@@ -162,6 +162,10 @@ Phase 0 không có đường ghi nào từ client. Dữ liệu được nạp b�
 
 **Tìm kiếm tiếng Việt (Phase 2, bước 2.1, `20261113120000_recipe_search`):** không thêm cột `search_text`, không dùng `unaccent`. `public.fold_vi(text)` (IMMUTABLE, dựng từ `normalize(NFD)` + `regexp_replace`, đổi `đ` thành `d`) và RPC `public.search_recipes(q, category_slug, difficulty, max_total_minutes, limit, offset)` dạng `SECURITY INVOKER`, nên RLS của người gọi áp dụng (chỉ thấy `published`). Mọi từ khóa phải khớp (AND), theo tên công thức hoặc tên/alias nguyên liệu; khớp tên xếp trước khớp nguyên liệu. Lọc thời gian loại công thức có `prep_time_minutes` hoặc `cook_time_minutes` là `NULL` (không biết khác 0). `limit` kẹp 1–100. Với 250 công thức, gấp chữ tại chỗ đủ nhanh, chưa cần index.
 
+**Tìm kiếm nâng cao (`20261203151809_advanced_recipe_search`):** giữ nguyên `search_recipes` cho tương thích ngược, bổ sung hai RPC `SECURITY INVOKER` (`set search_path = ''`, cấp EXECUTE cho `anon` và `authenticated`):
+- `public.search_recipes_advanced(...)`: tìm theo tên món, nguyên liệu (+ alias) và mô tả (`text_rank`: 0 tên, 1 nguyên liệu, 2 mô tả); hỗ trợ lọc mảng danh mục (`p_category_slugs`), mảng độ khó (`p_difficulties`), khoảng thời gian (`p_min_total_minutes`, `p_max_total_minutes`, vẫn loại `NULL` theo C5), khẩu phần (`p_min_servings`, `p_max_servings`), bao gồm tất cả nguyên liệu (`p_include_ingredient_ids`, AND), loại trừ nguyên liệu (`p_exclude_ingredient_ids`), điểm sao tối thiểu (`p_min_rating` qua `recipe_rating_summary`, loại chưa có sao theo C5), có video còn hạn (`p_has_video`, kiểm `verified` và trong 30 ngày), khớp tủ lạnh (`p_pantry_mode`: `'boost'` | `'full_only'` theo `auth.uid()`), và sắp xếp (`p_sort_by`: `'relevance'` | `'fastest'` | `'rating'` | `'newest'`). Lọc tường minh `status = 'published'`.
+- `public.suggest_search_terms(p_query, p_limit)`: gợi ý kết hợp tên công thức `published` và nguyên liệu (+ alias) qua `fold_vi()`, ưu tiên khớp đầu từ.
+
 ### 3.5 `recipe_ingredients`
 | Cột | Kiểu | Ràng buộc |
 |---|---|---|

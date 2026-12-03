@@ -1,5 +1,5 @@
 import { useFocusEffect } from "@react-navigation/native";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -7,7 +7,6 @@ import {
   RefreshControl,
   ScrollView,
   StyleSheet,
-  TextInput,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -28,26 +27,20 @@ import {
 import { coverUrl, fetchCategories } from "@/features/recipes/recipeApi";
 import { RecipeCard } from "@/features/recipes/RecipeCard";
 import {
-  DIFFICULTY_LABEL,
   EMPTY_FILTERS,
   type Category,
-  type Difficulty,
   type SearchFilters,
 } from "@/features/recipes/types";
 import { useRecipeSearch } from "@/features/recipes/useRecipeSearch";
 import { useSupabase } from "@/lib/supabase";
-import { useDebouncedValue } from "@/lib/useDebouncedValue";
 import {
   colors,
   radius,
   shadows,
   spacing,
   touchTarget,
-  typography,
 } from "@/theme/tokens";
 
-const DIFFICULTIES: Difficulty[] = ["easy", "medium", "hard"];
-const TIME_OPTIONS = [30, 60];
 export const SEARCH_DEBOUNCE_MS = 350;
 
 export function HomeScreen({ navigation }: MainTabScreenProps<"Home">) {
@@ -69,13 +62,7 @@ export function HomeScreen({ navigation }: MainTabScreenProps<"Home">) {
   const [categories, setCategories] = useState<Category[]>([]);
   const [refreshing, setRefreshing] = useState(false);
 
-  // Typing is debounced; chips apply at once.
-  const debouncedQuery = useDebouncedValue(filters.query, SEARCH_DEBOUNCE_MS);
-  const effective = useMemo(
-    () => ({ ...filters, query: debouncedQuery }),
-    [filters, debouncedQuery],
-  );
-  const search = useRecipeSearch(supabase, effective);
+  const search = useRecipeSearch(supabase, filters);
 
   // Categories are a convenience: if they fail to load, search still works.
   useEffect(() => {
@@ -165,31 +152,24 @@ export function HomeScreen({ navigation }: MainTabScreenProps<"Home">) {
         </View>
       </View>
 
-      <View style={styles.searchBox}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Tìm công thức"
+        onPress={() => navigation.navigate("Search")}
+        style={({ pressed }) => [
+          styles.searchBox,
+          pressed ? styles.searchBoxPressed : null,
+        ]}
+        testID="home-search-trigger"
+      >
         <AppIcon name="search-outline" size={19} tone="muted" />
-        <TextInput
-          accessibilityLabel="Tìm công thức"
-          placeholder="Tìm theo tên món hoặc nguyên liệu"
-          placeholderTextColor={colors.textMuted}
-          value={filters.query}
-          onChangeText={(query) => set({ query })}
-          autoCapitalize="none"
-          autoCorrect={false}
-          returnKeyType="search"
-          style={styles.searchInput}
-        />
-        {filters.query.length > 0 ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Xóa từ khóa"
-            onPress={() => set({ query: "" })}
-            hitSlop={6}
-            style={styles.clearBtn}
-          >
-            <AppIcon name="close-circle" size={18} tone="muted" />
-          </Pressable>
-        ) : null}
-      </View>
+        <AppText variant="body" tone="muted" style={styles.searchPlaceholder}>
+          Tìm món ăn, nguyên liệu, bộ lọc...
+        </AppText>
+        <View style={styles.searchFilterHint}>
+          <AppIcon name="options-outline" size={16} tone="primary" />
+        </View>
+      </Pressable>
     </View>
   );
 
@@ -227,38 +207,6 @@ export function HomeScreen({ navigation }: MainTabScreenProps<"Home">) {
               onPress={() =>
                 set({
                   categorySlug: filters.categorySlug === c.slug ? null : c.slug,
-                })
-              }
-            />
-          ))}
-        </ScrollView>
-      ) : null}
-
-      {!pantryOnly ? (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.chips}
-        >
-          {DIFFICULTIES.map((d) => (
-            <Chip
-              key={d}
-              label={DIFFICULTY_LABEL[d]}
-              selected={filters.difficulty === d}
-              onPress={() =>
-                set({ difficulty: filters.difficulty === d ? null : d })
-              }
-            />
-          ))}
-          {TIME_OPTIONS.map((m) => (
-            <Chip
-              key={m}
-              label={`Dưới ${m} phút`}
-              icon="time-outline"
-              selected={filters.maxTotalMinutes === m}
-              onPress={() =>
-                set({
-                  maxTotalMinutes: filters.maxTotalMinutes === m ? null : m,
                 })
               }
             />
@@ -526,17 +474,24 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     borderRadius: radius.pill,
     backgroundColor: colors.surface,
-    paddingHorizontal: spacing.md,
+    paddingLeft: spacing.md,
+    paddingRight: spacing.xs,
     ...shadows.card,
   },
-  searchInput: {
-    ...typography.body,
-    flex: 1,
-    color: colors.text,
-    paddingVertical: spacing.sm,
+  searchBoxPressed: {
+    opacity: 0.88,
   },
-  clearBtn: {
-    padding: spacing.xs,
+  searchPlaceholder: {
+    flex: 1,
+    fontSize: 15,
+  },
+  searchFilterHint: {
+    width: 34,
+    height: 34,
+    borderRadius: radius.pill,
+    backgroundColor: colors.primarySoft,
+    alignItems: "center",
+    justifyContent: "center",
   },
   filterBlock: {
     gap: spacing.xs,
