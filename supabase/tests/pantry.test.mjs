@@ -232,3 +232,148 @@ describe('user_pantry', () => {
     assert.equal(pantry.rows[0].unit, 'g');
   });
 });
+
+// Fridge audit YC-INV-01..04 and security audit YC-SEC-05 (migration 20261130031652).
+describe('pantry quantity integrity', () => {
+  const merge = (uid, items, shoppingIds = null) =>
+    as(db, 'authenticated', uid, `select public.add_or_merge_pantry_items($1::jsonb, $2::uuid[])`, [
+      JSON.stringify(items),
+      shoppingIds,
+    ]);
+  const stock = async (uid, ing) =>
+    (await as(db, 'authenticated', uid, `select quantity, unit from public.user_pantry where ingredient_id = $1`, [ing])).rows;
+
+  it('never overwrites stock with an amount in an incompatible unit, and keeps the shopping items', async () => {
+    // Alice holds 500 g beef (previous describe).
+    const [{ id: listId }] = (
+      await as(db, 'authenticated', alice, `insert into public.shopping_lists (user_id) values ($1) returning id`, [alice])
+    ).rows;
+    const [{ id: itemId }] = (
+      await as(
+        db,
+        'authenticated',
+        alice,
+        `insert into public.shopping_list_items (shopping_list_id, ingredient_id, label, quantity, unit) values ($1, $2, 'Thịt bò', 2, 'miếng') returning id`,
+        [listId, ingBeef],
+      )
+    ).rows;
+
+    const res = await merge(alice, [{ ingredient_id: ingBeef, quantity: 2, unit: 'miếng' }], [itemId]);
+    assert.equal(res.error?.code, INVALID_PARAM);
+    assert.match(res.error.message, /cannot be converted/);
+    assert.deepEqual((await stock(alice, ingBeef)).map((r) => [Number(r.quantity), r.unit]), [[500, 'g']]);
+    const kept = await as(db, 'authenticated', alice, `select id from public.shopping_list_items where id = $1`, [itemId]);
+    assert.equal(kept.rows.length, 1, 'the whole call rolls back');
+  });
+
+  it('merges units typed in another Unicode form (NFD) and the new gram/mg names', async () => {
+    assert.equal((await merge(alice, [{ ingredient_id: ingBeef, quantity: 500, unit: 'gram' }])).error, null);
+    assert.equal((await merge(alice, [{ ingredient_id: ingBeef, quantity: 250000, unit: 'mg' }])).error, null);
+    assert.deepEqual((await stock(alice, ingBeef)).map((r) => [Number(r.quantity), r.unit]), [[1250, 'g']]);
+
+    await merge(alice, [{ ingredient_id: ingSalt, quantity: 1, unit: 'lít'.normalize('NFD') }]);
+    assert.equal((await merge(alice, [{ ingredient_id: ingSalt, quantity: 250, unit: 'ml' }])).error, null);
+    assert.equal(Number((await stock(alice, ingSalt))[0].quantity), 1.25);
+  });
+
+  it('rejects NaN, Infinity and absurd amounts on the table and in the RPC', async () => {
+    for (const q of ['NaN', 'Infinity', '1000001']) {
+      const ins = await as(
+        db,
+        'authenticated',
+        bob,
+        `insert into public.user_pantry (user_id, ingredient_id, quantity, unit) values ($1, $2, $3, 'g')`,
+        [bob, ingBeef, q],
+      );
+      assert.equal(ins.error?.code, CHECK_VIOLATION, q);
+      const upd = await as(db, 'authenticated', alice, `update public.user_pantry set quantity = $1 where ingredient_id = $2`, [q, ingBeef]);
+      assert.equal(upd.error?.code, CHECK_VIOLATION, q);
+      const rpc = await merge(bob, [{ ingredient_id: ingBeef, quantity: q, unit: 'g' }]);
+      assert.equal(rpc.error?.code, INVALID_PARAM, q);
+    }
+    const [{ id: listId }] = (
+      await as(db, 'authenticated', bob, `insert into public.shopping_lists (user_id) values ($1) returning id`, [bob])
+    ).rows;
+    const item = await as(
+      db,
+      'authenticated',
+      bob,
+      `insert into public.shopping_list_items (shopping_list_id, label, quantity) values ($1, 'x', 'NaN')`,
+      [listId],
+    );
+    assert.equal(item.error?.code, CHECK_VIOLATION);
+    // NULL ("to taste", unknown) is still allowed on a shopping item and never becomes 0.
+    const nullQty = await as(
+      db,
+      'authenticated',
+      bob,
+      `insert into public.shopping_list_items (shopping_list_id, label, quantity) values ($1, 'Muối', null) returning quantity`,
+      [listId],
+    );
+    assert.equal(nullQty.error, null);
+    assert.equal(nullQty.rows[0].quantity, null);
+  });
+
+  it('rejects an unknown ingredient id and an empty unit', async () => {
+    const unknown = await merge(bob, [{ ingredient_id: '00000000-0000-4000-8000-000000000000', quantity: 1, unit: 'g' }]);
+    assert.equal(unknown.error?.code, '23503');
+    const noUnit = await merge(bob, [{ ingredient_id: ingBeef, quantity: 1, unit: '   ' }]);
+    assert.equal(noUnit.error?.code, INVALID_PARAM);
+    const bad = await as(db, 'authenticated', bob, `select public.add_or_merge_pantry_items($1::jsonb)`, [
+      JSON.stringify([{ ingredient_id: 'not-a-uuid', quantity: 1, unit: 'g' }]),
+    ]);
+    assert.equal(bad.error?.code, '22P02');
+  });
+
+  it('a deduction without a unit, or in an incompatible unit, leaves the stock unchanged', async () => {
+    const before = await stock(alice, ingBeef);
+    const ded = await as(db, 'authenticated', alice, `select public.deduct_pantry_ingredients($1::jsonb)`, [
+      JSON.stringify([
+        { ingredient_id: ingBeef, quantity: 2, unit: null },
+        { ingredient_id: ingBeef, quantity: 2, unit: 'quả' },
+        { ingredient_id: ingBeef, quantity: 'NaN', unit: 'g' },
+      ]),
+    ]);
+    assert.equal(ded.error, null);
+    assert.deepEqual(await stock(alice, ingBeef), before);
+  });
+
+  it("another user's RPC calls never touch the owner's stock", async () => {
+    const before = await stock(alice, ingBeef);
+    await merge(bob, [{ ingredient_id: ingBeef, quantity: 1, unit: 'kg' }]);
+    await as(db, 'authenticated', bob, `select public.deduct_pantry_ingredients($1::jsonb)`, [
+      JSON.stringify([{ ingredient_id: ingBeef, quantity: 5, unit: 'kg' }]),
+    ]);
+    assert.deepEqual(await stock(alice, ingBeef), before);
+    const anon = await as(db, 'anon', null, `select public.add_or_merge_pantry_items('[]'::jsonb)`);
+    assert.equal(anon.error?.code, '42501');
+  });
+});
+
+// Fridge audit YC-INV-06 (migration 20261130031704).
+describe('get_verified_unit_conversions', () => {
+  it('returns verified ingredient factors only, without who verified them', async () => {
+    await admin(
+      db,
+      `insert into public.nutrition_unit_conversions (ingredient_id, unit, grams_per_unit, source, method, verified_at)
+       values ($1, 'quả', 50, 'kitchen scale', 'average of 10 eggs', now()),
+              ($1, 'lòng đỏ', 17, null, null, null),
+              ($2, 'thìa canh', 18, 'label', 'weighed', now())`,
+      [ingEgg, ingSalt],
+    );
+    const res = await as(db, 'authenticated', bob, `select * from public.get_verified_unit_conversions($1::uuid[])`, [[ingEgg]]);
+    assert.equal(res.error, null);
+    assert.deepEqual(
+      res.rows.map((r) => [r.ingredient_id, r.unit, Number(r.grams_per_unit)]),
+      [[ingEgg, 'quả', 50]],
+    );
+    assert.deepEqual(Object.keys(res.rows[0]).sort(), ['grams_per_unit', 'ingredient_id', 'unit']);
+    // Global mass definitions are not returned, and the table itself stays editor-only.
+    const none = await as(db, 'authenticated', bob, `select * from public.get_verified_unit_conversions(null)`);
+    assert.deepEqual(none.rows, []);
+    const direct = await as(db, 'authenticated', bob, `select count(*)::int as n from public.nutrition_unit_conversions`);
+    assert.equal(direct.rows[0].n, 0);
+    const anon = await as(db, 'anon', null, `select * from public.get_verified_unit_conversions($1::uuid[])`, [[ingEgg]]);
+    assert.equal(anon.error?.code, '42501');
+  });
+});
