@@ -80,14 +80,16 @@ describe('comments keyword auto-moderation', () => {
   });
 
   it('re-evaluates on edit: clean -> sensitive becomes pending; pending -> clean becomes approved', async () => {
-    const ins = await post(alice, 'Bình luận ban đầu rất ổn.');
+    // A fresh author: alice has just posted 12 comments, so the burst rule (20261130031647) would hold this one.
+    const [{ id: carol }] = await admin(db, `insert into auth.users (email) values ('carol_mod@example.test') returning id`);
+    const ins = await post(carol, 'Bình luận ban đầu rất ổn.');
     assert.equal(ins.rows[0].status, 'approved');
     const id = ins.rows[0].id;
 
     const toSensitive = await as(
       db,
       'authenticated',
-      alice,
+      carol,
       `update public.comments set content = 'Sửa lại thành dm spam' where id = $1 returning status`,
       [id],
     );
@@ -96,7 +98,7 @@ describe('comments keyword auto-moderation', () => {
     const toClean = await as(
       db,
       'authenticated',
-      alice,
+      carol,
       `update public.comments set content = 'Sửa lại cho lịch sự hơn' where id = $1 returning status`,
       [id],
     );
@@ -114,5 +116,64 @@ describe('comments keyword auto-moderation', () => {
       const fn = await as(db, role, uid, `select private.comment_needs_review('hello')`);
       assert.equal(fn.error?.code, INSUFFICIENT_PRIVILEGE);
     }
+  });
+});
+
+// Security audit YC-SEC-02..04 (migration 20261130031647).
+describe('comment auto-moderation hardening', () => {
+  const newUser = async (email) =>
+    (await admin(db, `insert into auth.users (email) values ($1) returning id`, [email]))[0].id;
+
+  it('holds profanity typed in NFD or split by invisible characters', async () => {
+    const dave = await newUser('dave_mod@example.test');
+    for (const content of [
+      'Nấu như cái lồn'.normalize('NFD'),
+      'Nấu như cái l\u200bồn',
+      'Đồ ngu v\u00adcl luôn',
+      'Xem ở http\u200b://evil.example.com',
+    ]) {
+      const res = await post(dave, content);
+      assert.equal(res.error, null, JSON.stringify(content));
+      assert.equal(res.rows[0].status, 'pending', JSON.stringify(content));
+    }
+  });
+
+  it("an author's edit cannot undo a moderator's hold", async () => {
+    const erin = await newUser('erin_mod@example.test');
+    const ins = await post(erin, 'Món này ngon');
+    assert.equal(ins.rows[0].status, 'approved');
+    const id = ins.rows[0].id;
+
+    const hold = await as(db, 'authenticated', mod, `select public.moderate_community_content('comments', $1, 'pending', 'đang xem báo cáo')`, [id]);
+    assert.equal(hold.error, null);
+    const edit = await as(db, 'authenticated', erin, `update public.comments set content = 'Món này ngon!' where id = $1 returning status`, [id]);
+    assert.equal(edit.rows[0].status, 'pending');
+    const anon = await as(db, 'anon', null, `select id from public.comments where id = $1`, [id]);
+    assert.equal(anon.rows.length, 0);
+
+    // A moderator approval followed by an author edit also gets a second look.
+    await as(db, 'authenticated', mod, `select public.moderate_community_content('comments', $1, 'approved', 'ok')`, [id]);
+    const reedit = await as(db, 'authenticated', erin, `update public.comments set content = 'Món này rất ngon' where id = $1 returning status`, [id]);
+    assert.equal(reedit.rows[0].status, 'pending');
+  });
+
+  it('holds a burst: from the 6th comment within 10 minutes', async () => {
+    const frank = await newUser('frank_mod@example.test');
+    const statuses = [];
+    for (let i = 1; i <= 7; i++) statuses.push((await post(frank, `Bình luận số ${i}`)).rows[0].status);
+    assert.deepEqual(statuses, ['approved', 'approved', 'approved', 'approved', 'approved', 'pending', 'pending']);
+    // Another user is not affected by frank's burst.
+    const grace = await newUser('grace_mod@example.test');
+    assert.equal((await post(grace, 'Ngon quá')).rows[0].status, 'approved');
+  });
+
+  it('a moderator decision is kept: the RPC never triggers auto-moderation', async () => {
+    const hank = await newUser('hank_mod@example.test');
+    const ins = await post(hank, 'Chuẩn vị');
+    const id = ins.rows[0].id;
+    const rej = await as(db, 'authenticated', mod, `select public.moderate_community_content('comments', $1, 'rejected', 'spam')`, [id]);
+    assert.equal(rej.error, null);
+    const [row] = await admin(db, `select status from public.comments where id = $1`, [id]);
+    assert.equal(row.status, 'rejected');
   });
 });
