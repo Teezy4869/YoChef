@@ -16,8 +16,8 @@ import { AccountScreen } from "@/screens/AccountScreen";
 import { CookingModeScreen } from "@/screens/CookingModeScreen";
 import { FavoritesScreen } from "@/screens/FavoritesScreen";
 import { HomeScreen } from "@/screens/HomeScreen";
-import { ModerationScreen } from "@/screens/ModerationScreen";
 import { RecipeDetailScreen } from "@/screens/RecipeDetailScreen";
+import { SearchScreen } from "@/screens/SearchScreen";
 import { ShoppingScreen } from "@/screens/ShoppingScreen";
 import { colors, fonts, shadows } from "@/theme/tokens";
 
@@ -143,6 +143,11 @@ export function RootNavigator() {
           options={{ headerShown: false }}
         />
         <Stack.Screen
+          name="Search"
+          component={SearchScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
           name="RecipeDetail"
           component={RecipeDetailScreen}
           options={{ headerShown: false }}
@@ -152,13 +157,6 @@ export function RootNavigator() {
           component={CookingModeScreen}
           options={{ title: "Chế độ nấu" }}
         />
-        {status === "signedIn" ? (
-          <Stack.Screen
-            name="Moderation"
-            component={ModerationScreen}
-            options={{ title: "Duyệt nội dung" }}
-          />
-        ) : null}
         {status === "signedOut" ? (
           <Stack.Group screenOptions={{ presentation: "modal" }}>
             <Stack.Screen

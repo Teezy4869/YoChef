@@ -16,7 +16,6 @@ import {
   validateDisplayName,
 } from "@/features/auth/validation";
 import { useFavorites } from "@/features/favorites/FavoritesProvider";
-import { ModerationEntry } from "@/features/moderation/ModerationEntry";
 import { triggerHaptic } from "@/lib/haptics";
 import { useSupabase } from "@/lib/supabase";
 import { colors, radius, shadows, spacing } from "@/theme/tokens";
@@ -302,7 +301,6 @@ export function ProfileView({ session }: { session: Session }) {
               loading={busy === "avatar"}
               disabled={busy !== null && busy !== "avatar"}
             />
-            <ModerationEntry userId={userId} />
             <Button
               title="Đăng xuất"
               icon="log-out-outline"

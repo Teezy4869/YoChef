@@ -14,10 +14,14 @@ export type MainTabParamList = {
 
 export type RootStackParamList = {
   Main: NavigatorScreenParams<MainTabParamList> | undefined;
+  Search:
+    | {
+        initialQuery?: string;
+        initialCategorySlug?: string;
+      }
+    | undefined;
   RecipeDetail: { slug: string };
   CookingMode: { slug: string; servings?: number };
-  // Signed-in only; the screen itself checks the role, the database enforces it.
-  Moderation: undefined;
   // Auth screens exist only while signed out; signing in removes them, which
   // closes the modal automatically.
   SignIn: undefined;
