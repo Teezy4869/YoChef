@@ -204,10 +204,11 @@ describe('0001_catalog', () => {
 
 describe('0002_identity_rbac', () => {
   it('sign-up creates a profile with a trimmed display name', async () => {
-    const rows = await admin(db, `select id, display_name from public.profiles order by display_name`);
+    const rows = await admin(db, `select id, display_name from public.profiles order by display_name nulls last`);
+    // bob signed up without metadata: NULL, never the e-mail's local part (20261130031658).
     assert.deepEqual(rows, [
       { id: alice, display_name: 'Alice' },
-      { id: bob, display_name: 'bob' },
+      { id: bob, display_name: null },
     ]);
   });
 
@@ -243,7 +244,7 @@ describe('0002_identity_rbac', () => {
     const other = await as(db, 'authenticated', alice, `update public.profiles set display_name = 'pwned' where id = $1 returning id`, [bob]);
     assert.equal(other.rows.length, 0);
     const [b] = await admin(db, `select display_name from public.profiles where id = $1`, [bob]);
-    assert.equal(b.display_name, 'bob');
+    assert.equal(b.display_name, null);
   });
 
   it('a user cannot create profiles or change their id', async () => {
