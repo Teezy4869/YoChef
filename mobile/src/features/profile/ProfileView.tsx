@@ -16,6 +16,7 @@ import {
   validateDisplayName,
 } from "@/features/auth/validation";
 import { useFavorites } from "@/features/favorites/FavoritesProvider";
+import { DEFAULT_ERROR_MESSAGE } from "@/lib/errors";
 import { triggerHaptic } from "@/lib/haptics";
 import { useSupabase } from "@/lib/supabase";
 import { colors, radius, shadows, spacing } from "@/theme/tokens";
@@ -37,7 +38,7 @@ type Load =
   | { state: "ready"; profile: MyProfile };
 
 const messageOf = (e: unknown) =>
-  e instanceof ProfileError ? e.message : "Có lỗi xảy ra. Vui lòng thử lại.";
+  e instanceof ProfileError ? e.message : DEFAULT_ERROR_MESSAGE;
 
 export function ProfileView({ session }: { session: Session }) {
   const supabase = useSupabase();

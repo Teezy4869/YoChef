@@ -10,39 +10,20 @@ import { AppText } from "@/components/AppText";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { useFavorites } from "@/features/favorites/FavoritesProvider";
 import { triggerHaptic } from "@/lib/haptics";
-import { colors, radius, shadows, spacing } from "@/theme/tokens";
+import {
+  colors,
+  difficultyColors,
+  radius,
+  shadows,
+  spacing,
+} from "@/theme/tokens";
 
 import { joinMeta, servingsLabel, timeLabel } from "./format";
 import {
   DIFFICULTY_LABEL,
   DIFFICULTY_TONE,
-  type Difficulty,
   type RecipeSummary,
 } from "./types";
-
-const DIFFICULTY_TRAFFIC_COLOR: Record<Difficulty, string> = {
-  easy: "#16A34A",
-  medium: "#CA8A04",
-  hard: "#DC2626",
-};
-
-const DIFFICULTY_PILL_BG: Record<Difficulty, string> = {
-  easy: "#DCFCE7",
-  medium: "#FEF9C3",
-  hard: "#FEE2E2",
-};
-
-const DIFFICULTY_PILL_BORDER: Record<Difficulty, string> = {
-  easy: "#86EFAC",
-  medium: "#FDE047",
-  hard: "#FCA5A5",
-};
-
-const DIFFICULTY_TEXT_COLOR: Record<Difficulty, string> = {
-  easy: "#15803D",
-  medium: "#A16207",
-  hard: "#DC2626",
-};
 
 export function RecipeCard({
   recipe,
@@ -153,21 +134,22 @@ export function RecipeCard({
                   style={[
                     styles.compactDifficultyPill,
                     {
-                      backgroundColor: DIFFICULTY_PILL_BG[recipe.difficulty],
-                      borderColor: DIFFICULTY_PILL_BORDER[recipe.difficulty],
+                      backgroundColor:
+                        difficultyColors[recipe.difficulty].background,
+                      borderColor: difficultyColors[recipe.difficulty].border,
                     },
                   ]}
                 >
                   <AppIcon
                     name="flame-outline"
                     size={11}
-                    color={DIFFICULTY_TRAFFIC_COLOR[recipe.difficulty]}
+                    color={difficultyColors[recipe.difficulty].accent}
                   />
                   <AppText
                     variant="caption"
                     style={[
                       styles.compactDifficultyText,
-                      { color: DIFFICULTY_TEXT_COLOR[recipe.difficulty] },
+                      { color: difficultyColors[recipe.difficulty].text },
                     ]}
                   >
                     {difficulty}
@@ -272,13 +254,13 @@ export function RecipeCard({
                   <AppIcon
                     name="flame-outline"
                     size={14}
-                    color={DIFFICULTY_TRAFFIC_COLOR[recipe.difficulty]}
+                    color={difficultyColors[recipe.difficulty].accent}
                   />
                   <AppText
                     variant="caption"
                     style={[
                       styles.difficultyText,
-                      { color: DIFFICULTY_TRAFFIC_COLOR[recipe.difficulty] },
+                      { color: difficultyColors[recipe.difficulty].accent },
                     ]}
                   >
                     {difficulty}

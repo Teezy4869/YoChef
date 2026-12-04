@@ -5,6 +5,7 @@ import { AppText } from "@/components/AppText";
 import { Button } from "@/components/Button";
 import { Chip } from "@/components/Chip";
 import { TextField } from "@/components/TextField";
+import { getErrorMessage } from "@/lib/errors";
 import { useSupabase } from "@/lib/supabase";
 import { colors, radius, spacing } from "@/theme/tokens";
 
@@ -14,9 +15,6 @@ import {
   type ReportReason,
   type ReportTarget,
 } from "./reportsApi";
-
-const messageOf = (e: unknown) =>
-  e instanceof Error ? e.message : "Có lỗi xảy ra. Vui lòng thử lại.";
 
 /** "Báo cáo" under someone else's comment or photo; only rendered for a signed-in user who is not the author. */
 export function ReportButton({
@@ -67,7 +65,7 @@ export function ReportButton({
       await submitReport(supabase, userId, table, targetId, reason, details);
       setResult({ ok: true, text: "Đã gửi báo cáo. Cảm ơn bạn." });
     } catch (e) {
-      setResult({ ok: false, text: messageOf(e) });
+      setResult({ ok: false, text: getErrorMessage(e) });
     } finally {
       setBusy(false);
     }

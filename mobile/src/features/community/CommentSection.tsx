@@ -12,6 +12,7 @@ import { Button } from "@/components/Button";
 import { TextField } from "@/components/TextField";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { avatarPublicUrl } from "@/features/profile/profileApi";
+import { getErrorMessage } from "@/lib/errors";
 import { triggerHaptic } from "@/lib/haptics";
 import { useSupabase } from "@/lib/supabase";
 import { colors, radius, spacing } from "@/theme/tokens";
@@ -38,8 +39,6 @@ type Loaded = {
 type Mode =
   | { id: string; kind: "edit"; text: string }
   | { id: string; kind: "delete" };
-const messageOf = (e: unknown) =>
-  e instanceof Error ? e.message : "Có lỗi xảy ra. Vui lòng thử lại.";
 const lengthError = (text: string) =>
   commentLength(text) > COMMENT_MAX
     ? `Bình luận tối đa ${COMMENT_MAX} ký tự.`
@@ -71,7 +70,7 @@ export function CommentSection({ recipeId }: { recipeId: string }) {
       (r) => active && setLoaded({ key, ...r, error: null }),
       (e: unknown) =>
         active &&
-        setLoaded({ key, comments: [], hasMore: false, error: messageOf(e) }),
+        setLoaded({ key, comments: [], hasMore: false, error: getErrorMessage(e) }),
     );
     return () => {
       active = false;
@@ -93,7 +92,7 @@ export function CommentSection({ recipeId }: { recipeId: string }) {
       if (success) setNotice({ tone: "success", message: success });
       setAttempt((n) => n + 1);
     } catch (e) {
-      setNotice({ tone: "error", message: messageOf(e) });
+      setNotice({ tone: "error", message: getErrorMessage(e) });
     } finally {
       setBusy(false);
     }

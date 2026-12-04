@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
+import { getErrorMessage } from "@/lib/errors";
 import type { YoChefClient } from "@/lib/supabase";
 
 import {
@@ -23,8 +24,6 @@ type Result = {
   items: ShoppingItem[];
   error: string | null;
 };
-const messageOf = (e: unknown) =>
-  e instanceof Error ? e.message : "Có lỗi xảy ra. Vui lòng thử lại.";
 
 /**
  * The signed-in user's default shopping list. Ticks and deletes show at once
@@ -52,7 +51,7 @@ export function useShoppingList(client: YoChefClient, userId: string) {
           attempt,
           listId: prev?.userId === userId ? prev.listId : null,
           items: prev?.userId === userId ? prev.items : [],
-          error: messageOf(e),
+          error: getErrorMessage(e),
         })),
     );
     return () => {
@@ -81,7 +80,7 @@ export function useShoppingList(client: YoChefClient, userId: string) {
       await setChecked(client, item.id, !item.isChecked);
     } catch (e) {
       flip(item.isChecked);
-      setActionError(messageOf(e));
+      setActionError(getErrorMessage(e));
     }
   };
 
@@ -93,7 +92,7 @@ export function useShoppingList(client: YoChefClient, userId: string) {
       await removeItem(client, item.id);
     } catch (e) {
       setItems(() => before);
-      setActionError(messageOf(e));
+      setActionError(getErrorMessage(e));
     }
   };
 
@@ -106,7 +105,7 @@ export function useShoppingList(client: YoChefClient, userId: string) {
       await removeChecked(client, current.listId);
     } catch (e) {
       setItems(() => before);
-      setActionError(messageOf(e));
+      setActionError(getErrorMessage(e));
     }
   };
 
@@ -119,7 +118,7 @@ export function useShoppingList(client: YoChefClient, userId: string) {
       await setAllChecked(client, current.listId, true);
     } catch (e) {
       setItems(() => before);
-      setActionError(messageOf(e));
+      setActionError(getErrorMessage(e));
     }
   };
 
@@ -135,7 +134,7 @@ export function useShoppingList(client: YoChefClient, userId: string) {
       else setAttempt((n) => n + 1);
       return null;
     } catch (e) {
-      setActionError(messageOf(e));
+      setActionError(getErrorMessage(e));
       return {};
     }
   };

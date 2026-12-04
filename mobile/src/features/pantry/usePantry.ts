@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
-import { RecipeError } from "@/features/recipes/recipeApi";
+import { getErrorMessage } from "@/lib/errors";
 import type { YoChefClient } from "@/lib/supabase";
 
 import {
@@ -18,10 +18,6 @@ type Result = {
   items: PantryItem[];
   error: string | null;
 };
-const messageOf = (e: unknown) =>
-  e instanceof RecipeError || e instanceof Error
-    ? e.message
-    : "Có lỗi xảy ra. Vui lòng thử lại.";
 
 /**
  * Signed-in user's pantry state. Reloads without flashing a spinner when returning
@@ -43,7 +39,7 @@ export function usePantry(client: YoChefClient, userId: string | null) {
           userId,
           attempt,
           items: prev?.userId === userId ? prev.items : [],
-          error: messageOf(e),
+          error: getErrorMessage(e),
         })),
     );
     return () => {
@@ -64,7 +60,7 @@ export function usePantry(client: YoChefClient, userId: string | null) {
       reload();
       return true;
     } catch (e) {
-      setActionError(messageOf(e));
+      setActionError(getErrorMessage(e));
       return false;
     }
   };
@@ -80,7 +76,7 @@ export function usePantry(client: YoChefClient, userId: string | null) {
       reload();
       return true;
     } catch (e) {
-      setActionError(messageOf(e));
+      setActionError(getErrorMessage(e));
       return false;
     }
   };
@@ -101,7 +97,7 @@ export function usePantry(client: YoChefClient, userId: string | null) {
       setResult((prev) =>
         prev && prev.userId === userId ? { ...prev, items: before } : prev,
       );
-      setActionError(messageOf(e));
+      setActionError(getErrorMessage(e));
       return false;
     }
   };

@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { getErrorMessage } from "@/lib/errors";
 import type { YoChefClient } from "@/lib/supabase";
 
-import { PAGE_SIZE, RecipeError, searchRecipes } from "./recipeApi";
+import { PAGE_SIZE, searchRecipes } from "./recipeApi";
 import type { RecipeSummary, SearchFilters } from "./types";
 
 type Result = {
@@ -11,9 +12,6 @@ type Result = {
   total: number;
   error: string | null;
 };
-
-const messageOf = (e: unknown) =>
-  e instanceof RecipeError ? e.message : "Có lỗi xảy ra. Vui lòng thử lại.";
 
 /**
  * Paged recipe search. `filters` must already be debounced. A result belongs to
@@ -55,7 +53,7 @@ export function useRecipeSearch(client: YoChefClient, filters: SearchFilters) {
         active &&
         setResult({ key, items: r.items, total: r.total, error: null }),
       (e: unknown) =>
-        active && setResult({ key, items: [], total: 0, error: messageOf(e) }),
+        active && setResult({ key, items: [], total: 0, error: getErrorMessage(e, undefined, true) }),
     );
     return () => {
       active = false;
@@ -93,7 +91,7 @@ export function useRecipeSearch(client: YoChefClient, filters: SearchFilters) {
         };
       });
     } catch (e) {
-      if (keyRef.current === startKey) setMoreError(messageOf(e));
+      if (keyRef.current === startKey) setMoreError(getErrorMessage(e, undefined, true));
     } finally {
       loadingMoreRef.current = false;
       setLoadingMore(false);

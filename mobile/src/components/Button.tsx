@@ -4,6 +4,8 @@ import {
   StyleSheet,
   View,
   type PressableProps,
+  type StyleProp,
+  type ViewStyle,
 } from "react-native";
 
 import { triggerHaptic } from "@/lib/haptics";
@@ -30,6 +32,7 @@ export type ButtonProps = Omit<PressableProps, "children" | "style"> & {
   haptic?: boolean;
   loading?: boolean;
   fullWidth?: boolean;
+  style?: StyleProp<ViewStyle>;
 };
 
 export function Button({
@@ -42,6 +45,7 @@ export function Button({
   loading = false,
   disabled,
   fullWidth = true,
+  style,
   onPress,
   ...rest
 }: ButtonProps) {
@@ -74,6 +78,7 @@ export function Button({
         pressed && !inactive ? styles.pressedScale : null,
         inactive ? styles.inactive : null,
         fullWidth ? styles.fullWidth : null,
+        style,
       ]}
     >
       <View style={styles.content}>
@@ -139,7 +144,7 @@ const styles = StyleSheet.create({
 const pressedStyle = StyleSheet.create({
   primary: { backgroundColor: colors.primaryPressed },
   secondary: { backgroundColor: colors.surfaceMuted },
-  soft: { backgroundColor: "#F6D7C5" },
+  soft: { backgroundColor: colors.primarySoftPressed },
   ghost: { backgroundColor: colors.primarySoft },
   danger: { opacity: 0.86 },
 });

@@ -18,6 +18,7 @@ export const colors = {
   primary: "#B93E0C", // 5.6:1 with white text
   primaryPressed: "#962F06",
   primarySoft: "#FBE7DC",
+  primarySoftPressed: "#F6D7C5",
 
   danger: "#B42318",
   dangerSoft: "#FDECEA",
@@ -34,6 +35,27 @@ export const colors = {
   scrimBottom: "rgba(31, 26, 23, 0.72)",
   backdrop: "rgba(31, 26, 23, 0.52)",
   overlayChip: "rgba(255, 253, 249, 0.92)",
+} as const;
+
+export const difficultyColors = {
+  easy: {
+    accent: "#16A34A",
+    background: "#DCFCE7",
+    border: "#86EFAC",
+    text: "#15803D",
+  },
+  medium: {
+    accent: "#CA8A04",
+    background: "#FEF9C3",
+    border: "#FDE047",
+    text: "#A16207",
+  },
+  hard: {
+    accent: "#DC2626",
+    background: "#FEE2E2",
+    border: "#FCA5A5",
+    text: "#DC2626",
+  },
 } as const;
 
 export const spacing = {
@@ -66,37 +88,31 @@ export const typography = {
   display: {
     fontSize: 28,
     lineHeight: 36,
-    fontWeight: "700",
     fontFamily: fonts.bold,
   },
   title: {
     fontSize: 22,
     lineHeight: 30,
-    fontWeight: "700",
     fontFamily: fonts.bold,
   },
   heading: {
     fontSize: 17,
     lineHeight: 24,
-    fontWeight: "600",
     fontFamily: fonts.semibold,
   },
   body: {
     fontSize: 16,
     lineHeight: 24,
-    fontWeight: "400",
     fontFamily: fonts.regular,
   },
   label: {
     fontSize: 14,
     lineHeight: 20,
-    fontWeight: "600",
     fontFamily: fonts.semibold,
   },
   caption: {
     fontSize: 13,
     lineHeight: 18,
-    fontWeight: "400",
     fontFamily: fonts.regular,
   },
 } as const;
@@ -105,25 +121,13 @@ export type TextVariant = keyof typeof typography;
 
 export const shadows: Record<"card" | "floating" | "sheet", ViewStyle> = {
   card: {
-    shadowColor: "#2B1D14",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    elevation: 2,
+    boxShadow: "0 2px 8px rgba(43, 29, 20, 0.06)",
   },
   floating: {
-    shadowColor: "#2B1D14",
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.12,
-    shadowRadius: 16,
-    elevation: 6,
+    boxShadow: "0 6px 16px rgba(43, 29, 20, 0.12)",
   },
   sheet: {
-    shadowColor: "#2B1D14",
-    shadowOffset: { width: 0, height: -4 },
-    shadowOpacity: 0.14,
-    shadowRadius: 20,
-    elevation: 12,
+    boxShadow: "0 -4px 20px rgba(43, 29, 20, 0.14)",
   },
 };
 
@@ -132,6 +136,7 @@ export const touchTarget = 48;
 
 export const theme = {
   colors,
+  difficultyColors,
   spacing,
   radius,
   fonts,

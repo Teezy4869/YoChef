@@ -1,6 +1,15 @@
 // Recipe data access. Reads only: the Data API enforces that guests and users
 // see published recipes (RLS), and search runs in public.search_recipes().
 import type { YoChefClient } from "@/lib/supabase";
+import {
+  asEnum,
+  asNumber,
+  asText,
+  fail,
+  many,
+  one,
+  type Row,
+} from "@/lib/supabaseMappers";
 
 import type {
   AdvancedSearchFilters,
@@ -18,42 +27,19 @@ import type {
   TimeRangeOption,
 } from "./types";
 
+export { AppError as RecipeError } from "@/lib/errors";
+export { asNumber, asText, fail, one } from "@/lib/supabaseMappers";
+
 export const COVER_BUCKET = "recipe-images";
 export const PAGE_SIZE = 20;
 
-export class RecipeError extends Error {}
-
-const NETWORK = "Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.";
-
-export function fail(
-  error: { message?: string } | null | undefined,
-  fallback: string,
-): never {
-  if (error?.message && /network|fetch/i.test(error.message))
-    throw new RecipeError(NETWORK);
-  throw new RecipeError(fallback);
-}
-
-const DIFFICULTIES: readonly string[] = ["easy", "medium", "hard"];
+const DIFFICULTIES: readonly Difficulty[] = ["easy", "medium", "hard"];
 
 export function asDifficulty(v: unknown): Difficulty | null {
-  return typeof v === "string" && DIFFICULTIES.includes(v)
-    ? (v as Difficulty)
-    : null;
+  return asEnum(v, DIFFICULTIES);
 }
 
-/** Postgres numbers can arrive as strings; anything that is not a finite number is unknown. */
-export function asNumber(v: unknown): number | null {
-  if (v === null || v === undefined || v === "") return null;
-  const n = typeof v === "number" ? v : Number(v);
-  return Number.isFinite(n) ? n : null;
-}
-
-export function asText(v: unknown): string | null {
-  return typeof v === "string" && v.trim() !== "" ? v : null;
-}
-
-type SearchRow = Record<string, unknown>;
+type SearchRow = Row;
 
 function toSummary(row: SearchRow): RecipeSummary {
   return {
@@ -218,24 +204,12 @@ const DETAIL_SELECT =
   "recipe_ingredients(sort_order,quantity,unit,quantity_basis,preparation_note,quantity_note,is_optional,ingredient:ingredients(id,name))," +
   "recipe_steps(step_number,instruction,timer_enabled,duration_seconds)";
 
-type Row = Record<string, unknown>;
-
-/** PostgREST returns a to-one embed as an object; tolerate a one-element array too. */
-export function one(v: unknown): Row | null {
-  const x = Array.isArray(v) ? v[0] : v;
-  return x && typeof x === "object" ? (x as Row) : null;
-}
-
-function many(v: unknown): Row[] {
-  return Array.isArray(v) ? (v as Row[]) : [];
-}
-
-const QUANTITY_BASIS: readonly string[] = [
+const QUANTITY_BASIS: readonly QuantityBasis[] = [
   "book",
   "editor_estimate",
   "to_taste",
 ];
-const SERVING_BASIS: readonly string[] = [
+const SERVING_BASIS: readonly ServingBasis[] = [
   "book",
   "editor_estimate",
   "inferred_yield",
@@ -246,11 +220,7 @@ function toIngredient(r: Row): IngredientLine | null {
   const name = asText(ingredient?.name);
   const sortOrder = asNumber(r.sort_order);
   if (!name || sortOrder === null) return null;
-  const basis = (
-    QUANTITY_BASIS.includes(String(r.quantity_basis))
-      ? r.quantity_basis
-      : "book"
-  ) as QuantityBasis;
+  const basis = asEnum(r.quantity_basis, QUANTITY_BASIS) ?? "book";
   const q = asNumber(r.quantity);
   return {
     sortOrder,
@@ -293,9 +263,7 @@ export function parseRecipeDetail(row: Row): RecipeDetail {
     categoryName: asText(category?.name),
     difficulty: asDifficulty(row.difficulty),
     defaultServings: asNumber(row.default_servings),
-    servingBasis: SERVING_BASIS.includes(String(row.serving_basis))
-      ? (row.serving_basis as ServingBasis)
-      : null,
+    servingBasis: asEnum(row.serving_basis, SERVING_BASIS),
     servingNote: asText(row.serving_note),
     prepTimeMinutes: asNumber(row.prep_time_minutes),
     cookTimeMinutes: asNumber(row.cook_time_minutes),

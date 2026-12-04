@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { getErrorMessage } from "@/lib/errors";
 import type { YoChefClient } from "@/lib/supabase";
 
-import { PAGE_SIZE, RecipeError, searchRecipesAdvanced } from "./recipeApi";
+import { PAGE_SIZE, searchRecipesAdvanced } from "./recipeApi";
 import type { AdvancedSearchFilters, RecipeSummary } from "./types";
 
 type Result = {
@@ -11,9 +12,6 @@ type Result = {
   total: number;
   error: string | null;
 };
-
-const messageOf = (e: unknown) =>
-  e instanceof RecipeError ? e.message : "Có lỗi xảy ra. Vui lòng thử lại.";
 
 export function countActiveAdvancedFilters(f: AdvancedSearchFilters): number {
   let count = 0;
@@ -79,7 +77,7 @@ export function useAdvancedSearch(
         active &&
         setResult({ key, items: r.items, total: r.total, error: null }),
       (e: unknown) =>
-        active && setResult({ key, items: [], total: 0, error: messageOf(e) }),
+        active && setResult({ key, items: [], total: 0, error: getErrorMessage(e, undefined, true) }),
     );
     return () => {
       active = false;
@@ -116,7 +114,7 @@ export function useAdvancedSearch(
         };
       });
     } catch (e) {
-      if (keyRef.current === startKey) setMoreError(messageOf(e));
+      if (keyRef.current === startKey) setMoreError(getErrorMessage(e, undefined, true));
     } finally {
       loadingMoreRef.current = false;
       setLoadingMore(false);

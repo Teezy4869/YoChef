@@ -17,6 +17,7 @@ import { Banner } from "@/components/Banner";
 import { Button } from "@/components/Button";
 import { TextField } from "@/components/TextField";
 import { useAuth } from "@/features/auth/AuthProvider";
+import { getErrorMessage } from "@/lib/errors";
 import { triggerHaptic } from "@/lib/haptics";
 import { useSupabase } from "@/lib/supabase";
 import { colors, radius, spacing, touchTarget } from "@/theme/tokens";
@@ -42,8 +43,6 @@ type Loaded = {
   hasMore: boolean;
   error: string | null;
 };
-const messageOf = (e: unknown) =>
-  e instanceof Error ? e.message : "Có lỗi xảy ra. Vui lòng thử lại.";
 const captionLength = (text: string) => Array.from(text.trim()).length;
 
 /** Photos of this recipe by its cooks, newest first; signed-in users add and remove their own. */
@@ -78,7 +77,7 @@ export function CookingPhotoSection({ recipeId }: { recipeId: string }) {
       (r) => active && setLoaded({ key, ...r, error: null }),
       (e: unknown) =>
         active &&
-        setLoaded({ key, photos: [], hasMore: false, error: messageOf(e) }),
+        setLoaded({ key, photos: [], hasMore: false, error: getErrorMessage(e) }),
     );
     return () => {
       active = false;
@@ -124,7 +123,7 @@ export function CookingPhotoSection({ recipeId }: { recipeId: string }) {
       setAttempt((n) => n + 1);
       return true;
     } catch (e) {
-      setNotice({ tone: "error", message: messageOf(e) });
+      setNotice({ tone: "error", message: getErrorMessage(e) });
       return false;
     } finally {
       setBusy(false);

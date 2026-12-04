@@ -10,6 +10,7 @@ import {
 
 import { useAuth } from "@/features/auth/AuthProvider";
 import type { RecipeSummary } from "@/features/recipes/types";
+import { getErrorMessage } from "@/lib/errors";
 import { useSupabase } from "@/lib/supabase";
 
 import { addFavorite, fetchFavorites, removeFavorite } from "./favoritesApi";
@@ -25,8 +26,6 @@ export type FavoritesValue = {
 };
 
 const FavoritesContext = createContext<FavoritesValue | null>(null);
-const messageOf = (e: unknown) =>
-  e instanceof Error ? e.message : "Có lỗi xảy ra. Vui lòng thử lại.";
 
 type Loaded = {
   userId: string;
@@ -68,7 +67,7 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
           userId,
           version,
           items: prev?.userId === userId ? prev.items : [],
-          error: messageOf(e),
+          error: getErrorMessage(e),
         }));
       },
     );
@@ -118,7 +117,7 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
         return null;
       } catch (e) {
         setFlip(recipeId, null);
-        return messageOf(e);
+        return getErrorMessage(e);
       }
     },
     [supabase, userId, isFavorite, setFlip],

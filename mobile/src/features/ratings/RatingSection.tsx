@@ -9,6 +9,7 @@ import { AppText } from "@/components/AppText";
 import { Banner } from "@/components/Banner";
 import { Button } from "@/components/Button";
 import { useAuth } from "@/features/auth/AuthProvider";
+import { getErrorMessage } from "@/lib/errors";
 import { triggerHaptic } from "@/lib/haptics";
 import { useSupabase } from "@/lib/supabase";
 import { colors, radius, spacing, touchTarget } from "@/theme/tokens";
@@ -28,8 +29,6 @@ type Loaded = {
   mine: number | null;
   error: string | null;
 };
-const messageOf = (e: unknown) =>
-  e instanceof Error ? e.message : "Có lỗi xảy ra. Vui lòng thử lại.";
 const STARS = [1, 2, 3, 4, 5];
 
 /** Average and count for everyone; signed-in users set, change or remove their own 1–5 score. */
@@ -64,7 +63,7 @@ export function RatingSection({ recipeId }: { recipeId: string }) {
           key,
           summary: { count: 0, average: null },
           mine: null,
-          error: messageOf(e),
+          error: getErrorMessage(e),
         }),
     );
     return () => {
@@ -95,7 +94,7 @@ export function RatingSection({ recipeId }: { recipeId: string }) {
       setAttempt((n) => n + 1); // refresh the average
     } catch (e) {
       setPending(null);
-      setActionError(messageOf(e));
+      setActionError(getErrorMessage(e));
     } finally {
       setBusy(false);
     }
