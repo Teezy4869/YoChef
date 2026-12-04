@@ -200,6 +200,31 @@ describe('moderation page', () => {
     };
     fake.rpcHandlers.moderate_community_content = ({ p_table, p_id, p_status }) => (setStatus(String(p_table), p_id, p_status), { data: p_status, error: null });
     fake.rpcHandlers.update_report_workflow = ({ p_id, p_status }) => (setStatus('content_reports', p_id, p_status), { data: p_status, error: null });
+    fake.tables.review_rules = [
+      { id: 1, pattern: 'dm', match_mode: 'folded_word', note: 'Thô tục', is_active: true, created_at: '2026-11-25T00:00:00Z' },
+    ];
+    fake.rpcHandlers.list_comment_review_rules = () => ({ data: fake.tables.review_rules, error: null });
+    fake.rpcHandlers.add_comment_review_rule = ({ p_pattern, p_match_mode, p_note }) => {
+      const row = {
+        id: 2,
+        pattern: String(p_pattern).trim().toLowerCase(),
+        match_mode: p_match_mode,
+        note: p_note ?? null,
+        is_active: true,
+        created_at: '2026-12-04T00:00:00Z',
+      };
+      fake.tables.review_rules = [row, ...fake.tables.review_rules];
+      return { data: [row], error: null };
+    };
+    fake.rpcHandlers.toggle_comment_review_rule = ({ p_id, p_is_active }) => {
+      const row = fake.tables.review_rules.find((r) => r.id === p_id);
+      if (row) row.is_active = p_is_active;
+      return { data: p_is_active, error: null };
+    };
+    fake.rpcHandlers.delete_comment_review_rule = ({ p_id }) => {
+      fake.tables.review_rules = fake.tables.review_rules.filter((r) => r.id !== p_id);
+      return { data: null, error: null };
+    };
     renderAt('/moderation', fake);
     return fake;
   }
@@ -232,6 +257,28 @@ describe('moderation page', () => {
   it('is closed to editors', async () => {
     setup(['editor']);
     expect(await screen.findByRole('heading', { name: 'Không đủ quyền' })).toBeInTheDocument();
+  });
+
+  it('manages comment review rules (add, toggle, delete)', async () => {
+    const fake = setup();
+    fireEvent.click(await screen.findByRole('tab', { name: 'Từ khóa kiểm duyệt' }));
+    expect(await screen.findByRole('listitem', { name: 'Từ khóa: dm' })).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Từ khóa / mẫu cần chặn'), { target: { value: 'quang cao' } });
+    fireEvent.change(screen.getByLabelText('Ghi chú (không bắt buộc)'), { target: { value: 'Spam' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Thêm từ khóa' }));
+    expect(await screen.findByText('Đã thêm từ khóa kiểm duyệt.')).toBeInTheDocument();
+    expect(fake.rpc).toHaveBeenCalledWith('add_comment_review_rule', { p_pattern: 'quang cao', p_match_mode: 'folded_word', p_note: 'Spam' });
+
+    const newItem = await screen.findByRole('listitem', { name: 'Từ khóa: quang cao' });
+    fireEvent.click(within(newItem).getByRole('button', { name: 'Tắt' }));
+    expect(await screen.findByText('Đã tắt từ khóa.')).toBeInTheDocument();
+    expect(fake.rpc).toHaveBeenCalledWith('toggle_comment_review_rule', { p_id: 2, p_is_active: false });
+
+    const updatedItem = await screen.findByRole('listitem', { name: 'Từ khóa: quang cao' });
+    fireEvent.click(within(updatedItem).getByRole('button', { name: 'Xóa' }));
+    expect(await screen.findByText('Đã xóa từ khóa.')).toBeInTheDocument();
+    expect(fake.rpc).toHaveBeenCalledWith('delete_comment_review_rule', { p_id: 2 });
   });
 });
 

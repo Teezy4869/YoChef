@@ -5,6 +5,22 @@ import { errorMessage, type AdminClient } from './supabase';
 export type ContentTable = 'comments' | 'cooking_photos';
 export type ContentStatus = 'pending' | 'approved' | 'rejected';
 export type ReportStatus = 'open' | 'reviewing' | 'resolved' | 'dismissed';
+export type ReviewRuleMode = 'folded_word' | 'raw_word' | 'raw_regex';
+
+export type ReviewRule = {
+  id: number;
+  pattern: string;
+  matchMode: ReviewRuleMode;
+  note: string | null;
+  isActive: boolean;
+  createdAt: string;
+};
+
+export const REVIEW_MODE_LABEL: Record<ReviewRuleMode, string> = {
+  folded_word: 'Từ khóa (bỏ dấu)',
+  raw_word: 'Từ đúng dấu',
+  raw_regex: 'Regex',
+};
 
 export type Content = {
   table: ContentTable;
@@ -132,4 +148,52 @@ export async function moderate(client: AdminClient, item: { table: ContentTable;
 export async function updateReport(client: AdminClient, id: string, status: ReportStatus, note: string) {
   const { error } = await client.rpc('update_report_workflow', { p_id: id, p_status: status, p_note: note.trim() || null });
   if (error) fail(error, 'Không cập nhật được báo cáo.');
+}
+
+const toReviewRule = (r: Row): ReviewRule => ({
+  id: Number(r.id),
+  pattern: String(r.pattern),
+  matchMode: r.match_mode as ReviewRuleMode,
+  note: (r.note as string | null) ?? null,
+  isActive: Boolean(r.is_active),
+  createdAt: String(r.created_at),
+});
+
+export async function fetchReviewRules(client: AdminClient): Promise<ReviewRule[]> {
+  const { data, error } = await client.rpc('list_comment_review_rules');
+  if (error) fail(error, 'Không tải được danh sách từ khóa kiểm duyệt.');
+  return ((data ?? []) as Row[]).map(toReviewRule);
+}
+
+export async function addReviewRule(
+  client: AdminClient,
+  pattern: string,
+  matchMode: ReviewRuleMode,
+  note: string,
+): Promise<ReviewRule> {
+  const clean = pattern.trim();
+  if (!clean) throw new Error('Vui lòng nhập từ khóa hoặc mẫu cần chặn.');
+  const { data, error } = await client.rpc('add_comment_review_rule', {
+    p_pattern: clean,
+    p_match_mode: matchMode,
+    p_note: note.trim() || null,
+  });
+  if (error?.code === '23505') throw new Error('Từ khóa hoặc mẫu này đã có trong danh sách.');
+  if (error?.message?.includes('invalid regex')) throw new Error('Biểu thức regex không hợp lệ.');
+  if (error) fail(error, 'Không thêm được từ khóa kiểm duyệt.');
+  const rows = (data ?? []) as Row[];
+  if (!rows[0]) throw new Error('Không thêm được từ khóa kiểm duyệt.');
+  return toReviewRule(rows[0]);
+}
+
+export async function toggleReviewRule(client: AdminClient, id: number, isActive: boolean): Promise<void> {
+  const { error } = await client.rpc('toggle_comment_review_rule', { p_id: id, p_is_active: isActive });
+  if (error?.code === 'P0002') throw new Error('Từ khóa này không còn nữa.');
+  if (error) fail(error, 'Không cập nhật được trạng thái từ khóa.');
+}
+
+export async function deleteReviewRule(client: AdminClient, id: number): Promise<void> {
+  const { error } = await client.rpc('delete_comment_review_rule', { p_id: id });
+  if (error?.code === 'P0002') throw new Error('Từ khóa này không còn nữa.');
+  if (error) fail(error, 'Không xóa được từ khóa.');
 }

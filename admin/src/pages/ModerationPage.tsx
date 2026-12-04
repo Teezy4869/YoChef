@@ -2,15 +2,22 @@ import { useEffect, useState } from 'react';
 
 import { useAdminAuth } from '@/auth/AdminAuth';
 import {
+  addReviewRule,
+  deleteReviewRule,
   fetchQueue,
   fetchReports,
+  fetchReviewRules,
   moderate,
   REASON_LABEL,
+  REVIEW_MODE_LABEL,
+  toggleReviewRule,
   updateReport,
   type Content,
   type ContentStatus,
   type Report,
   type ReportStatus,
+  type ReviewRule,
+  type ReviewRuleMode,
 } from '@/lib/moderation';
 
 const STATUS_LABEL: Record<ContentStatus, string> = { pending: 'Chờ duyệt', approved: 'Đã duyệt', rejected: 'Đã từ chối' };
@@ -36,26 +43,44 @@ function Preview({ c }: { c: Content | null }) {
   );
 }
 
-/** Content queue and user reports (moderator, super_admin). The in-app screen stays as a fallback. */
+const TAB_LABEL: Record<'queue' | 'reports' | 'rules', string> = {
+  queue: 'Hàng chờ duyệt',
+  reports: 'Báo cáo vi phạm',
+  rules: 'Từ khóa kiểm duyệt',
+};
+
+/** Content queue, user reports, and keyword review rules (moderator, super_admin). */
 export function ModerationPage() {
   const { client } = useAdminAuth();
-  const [tab, setTab] = useState<'queue' | 'reports'>('queue');
+  const [tab, setTab] = useState<'queue' | 'reports' | 'rules'>('queue');
   const [showClosed, setShowClosed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const key = `${tab}#${showClosed}#${attempt}`;
-  const [loaded, setLoaded] = useState<{ key: string; queue: Content[]; reports: Report[]; error: string | null } | null>(null);
+  const [loaded, setLoaded] = useState<{
+    key: string;
+    queue: Content[];
+    reports: Report[];
+    rules: ReviewRule[];
+    error: string | null;
+  } | null>(null);
   const [notes, setNotes] = useState<Record<string, string>>({});
+  const [pattern, setPattern] = useState('');
+  const [matchMode, setMatchMode] = useState<ReviewRuleMode>('folded_word');
+  const [ruleNote, setRuleNote] = useState('');
+  const [ruleQuery, setRuleQuery] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
 
   useEffect(() => {
     let active = true;
     (tab === 'queue'
-      ? fetchQueue(client).then((queue) => ({ queue, reports: [] as Report[] }))
-      : fetchReports(client, showClosed ? CLOSED : OPEN).then((reports) => ({ queue: [] as Content[], reports }))
+      ? fetchQueue(client).then((queue) => ({ queue, reports: [] as Report[], rules: [] as ReviewRule[] }))
+      : tab === 'reports'
+        ? fetchReports(client, showClosed ? CLOSED : OPEN).then((reports) => ({ queue: [] as Content[], reports, rules: [] as ReviewRule[] }))
+        : fetchReviewRules(client).then((rules) => ({ queue: [] as Content[], reports: [] as Report[], rules }))
     ).then(
       (r) => active && setLoaded({ key, ...r, error: null }),
-      (e: unknown) => active && setLoaded({ key, queue: [], reports: [], error: messageOf(e) }),
+      (e: unknown) => active && setLoaded({ key, queue: [], reports: [], rules: [], error: messageOf(e) }),
     );
     return () => {
       active = false;
@@ -93,8 +118,8 @@ export function ModerationPage() {
   return (
     <section className="flex flex-col gap-4">
       <h1 className="text-2xl font-semibold">Kiểm duyệt</h1>
-      <div role="tablist" className="flex gap-2">
-        {(['queue', 'reports'] as const).map((t) => (
+      <div role="tablist" className="flex flex-wrap gap-2">
+        {(['queue', 'reports', 'rules'] as const).map((t) => (
           <button
             key={t}
             role="tab"
@@ -102,7 +127,7 @@ export function ModerationPage() {
             className={`${btn} ${tab === t ? 'bg-orange-700 text-white' : 'border border-slate-300'}`}
             onClick={() => setTab(t)}
           >
-            {t === 'queue' ? 'Hàng chờ duyệt' : 'Báo cáo vi phạm'}
+            {TAB_LABEL[t]}
           </button>
         ))}
       </div>
@@ -146,7 +171,7 @@ export function ModerationPage() {
             ))}
           </ul>
         )
-      ) : (
+      ) : tab === 'reports' ? (
         <>
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={showClosed} onChange={(e) => setShowClosed(e.target.checked)} />
@@ -209,6 +234,145 @@ export function ModerationPage() {
             </ul>
           )}
         </>
+      ) : (
+        <div className="flex flex-col gap-4">
+          <p className="text-sm text-slate-600">
+            Bình luận sạch sẽ được tự động duyệt ngay. Bình luận khớp với bất kỳ từ khóa đang bật nào dưới đây sẽ bị giữ lại ở hàng chờ để kiểm duyệt viên xem xét.
+          </p>
+          <form
+            className="flex flex-col gap-3 rounded-lg border border-slate-200 bg-white p-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void act(
+                'add-rule',
+                async () => {
+                  await addReviewRule(client, pattern, matchMode, ruleNote);
+                  setPattern('');
+                  setRuleNote('');
+                },
+                'Đã thêm từ khóa kiểm duyệt.',
+              );
+            }}
+          >
+            <div className="grid gap-3 md:grid-cols-3">
+              <label className="flex flex-col gap-1 text-sm">
+                Từ khóa / mẫu cần chặn
+                <input
+                  className="rounded border border-slate-300 px-2 py-1.5"
+                  value={pattern}
+                  maxLength={200}
+                  placeholder="Ví dụ: lừa đảo, zalo..."
+                  onChange={(e) => setPattern(e.target.value)}
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-sm">
+                Kiểu khớp
+                <select
+                  className="rounded border border-slate-300 px-2 py-1.5"
+                  value={matchMode}
+                  onChange={(e) => setMatchMode(e.target.value as ReviewRuleMode)}
+                >
+                  <option value="folded_word">Từ khóa (bỏ dấu)</option>
+                  <option value="raw_word">Từ đúng dấu</option>
+                  <option value="raw_regex">Regex</option>
+                </select>
+              </label>
+              <label className="flex flex-col gap-1 text-sm">
+                Ghi chú (không bắt buộc)
+                <input
+                  className="rounded border border-slate-300 px-2 py-1.5"
+                  value={ruleNote}
+                  maxLength={200}
+                  placeholder="Ví dụ: Spam, Xúc phạm..."
+                  onChange={(e) => setRuleNote(e.target.value)}
+                />
+              </label>
+            </div>
+            <div>
+              <button
+                type="submit"
+                className={`${btn} bg-orange-700 text-white`}
+                disabled={busy !== null || !pattern.trim()}
+              >
+                Thêm từ khóa
+              </button>
+            </div>
+          </form>
+
+          <label className="flex flex-col gap-1 text-sm">
+            Tìm trong danh sách
+            <input
+              className="max-w-sm rounded border border-slate-300 bg-white px-2 py-1.5"
+              value={ruleQuery}
+              placeholder="Lọc theo từ khóa hoặc ghi chú…"
+              onChange={(e) => setRuleQuery(e.target.value)}
+            />
+          </label>
+
+          {(() => {
+            const q = ruleQuery.trim().toLowerCase();
+            const filtered = q
+              ? current.rules.filter(
+                  (r) => r.pattern.toLowerCase().includes(q) || (r.note ?? '').toLowerCase().includes(q),
+                )
+              : current.rules;
+            if (filtered.length === 0) {
+              return <p className="text-slate-600">Không có từ khóa phù hợp.</p>;
+            }
+            return (
+              <ul className="flex flex-col gap-2">
+                {filtered.map((r) => (
+                  <li
+                    key={r.id}
+                    aria-label={`Từ khóa: ${r.pattern}`}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-4 py-3"
+                  >
+                    <div className="flex flex-col gap-0.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <code className="rounded bg-slate-100 px-1.5 py-0.5 text-sm font-medium">{r.pattern}</code>
+                        <span className="rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-700">
+                          {REVIEW_MODE_LABEL[r.matchMode]}
+                        </span>
+                        <span
+                          className={`rounded px-2 py-0.5 text-xs font-medium ${
+                            r.isActive ? 'bg-green-100 text-green-800' : 'bg-slate-200 text-slate-600'
+                          }`}
+                        >
+                          {r.isActive ? 'Đang bật' : 'Đang tắt'}
+                        </span>
+                      </div>
+                      {r.note ? <p className="text-xs text-slate-500">Ghi chú: {r.note}</p> : null}
+                    </div>
+                    <div className="flex gap-2">
+                      <button
+                        className={`${btn} border border-slate-300`}
+                        disabled={busy !== null}
+                        onClick={() =>
+                          act(
+                            `toggle-${r.id}`,
+                            () => toggleReviewRule(client, r.id, !r.isActive),
+                            r.isActive ? 'Đã tắt từ khóa.' : 'Đã bật từ khóa.',
+                          )
+                        }
+                      >
+                        {r.isActive ? 'Tắt' : 'Bật'}
+                      </button>
+                      <button
+                        className={`${btn} bg-red-700 text-white`}
+                        disabled={busy !== null}
+                        onClick={() =>
+                          act(`del-${r.id}`, () => deleteReviewRule(client, r.id), 'Đã xóa từ khóa.')
+                        }
+                      >
+                        Xóa
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            );
+          })()}
+        </div>
       )}
     </section>
   );

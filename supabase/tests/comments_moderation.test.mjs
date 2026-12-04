@@ -177,3 +177,72 @@ describe('comment auto-moderation hardening', () => {
     assert.equal(row.status, 'rejected');
   });
 });
+
+describe('admin comment review rules RPCs', () => {
+  const newUser = async (email) =>
+    (await admin(db, `insert into auth.users (email) values ($1) returning id`, [email]))[0].id;
+
+  it('blocks anon and non-moderator users from listing or mutating rules', async () => {
+    for (const [role, uid] of [
+      ['anon', null],
+      ['authenticated', alice],
+    ]) {
+      assert.equal((await as(db, role, uid, `select * from public.list_comment_review_rules()`)).error?.code, INSUFFICIENT_PRIVILEGE);
+      assert.equal(
+        (await as(db, role, uid, `select * from public.add_comment_review_rule('spammoi', 'folded_word', null)`)).error?.code,
+        INSUFFICIENT_PRIVILEGE,
+      );
+      assert.equal((await as(db, role, uid, `select public.toggle_comment_review_rule(1, false)`)).error?.code, INSUFFICIENT_PRIVILEGE);
+      assert.equal((await as(db, role, uid, `select public.delete_comment_review_rule(1)`)).error?.code, INSUFFICIENT_PRIVILEGE);
+    }
+  });
+
+  it('lets moderators add, toggle, and delete rules that immediately affect comment moderation', async () => {
+    const tester = await newUser('rule_tester@example.test');
+
+    const initial = await as(db, 'authenticated', mod, `select * from public.list_comment_review_rules()`);
+    assert.equal(initial.error, null);
+    assert.ok(initial.rows.length > 0);
+
+    // Before adding rule, this phrase is auto-approved.
+    assert.equal((await post(tester, 'Bán thực phẩm chức năng giá rẻ')).rows[0].status, 'approved');
+
+    // Add folded_word rule with Vietnamese diacritics; RPC normalizes to folded lowercase.
+    const added = await as(
+      db,
+      'authenticated',
+      mod,
+      `select * from public.add_comment_review_rule('  Thực Phẩm Chức Năng  ', 'folded_word', 'Quảng cáo')`,
+    );
+    assert.equal(added.error, null);
+    const rule = added.rows[0];
+    assert.equal(rule.pattern, 'thuc pham chuc nang');
+    assert.equal(rule.is_active, true);
+    assert.equal(rule.note, 'Quảng cáo');
+
+    // Now the comment is held as pending.
+    assert.equal((await post(tester, 'Mua thực phẩm chức năng ở đây')).rows[0].status, 'pending');
+
+    // Disabling the rule lets comments pass again.
+    const toggledOff = await as(db, 'authenticated', mod, `select public.toggle_comment_review_rule($1, false)`, [rule.id]);
+    assert.equal(toggledOff.error, null);
+    assert.equal((await post(tester, 'Ăn thực phẩm chức năng có tốt không?')).rows[0].status, 'approved');
+
+    // Re-enabling holds it again, and deleting removes it.
+    await as(db, 'authenticated', mod, `select public.toggle_comment_review_rule($1, true)`, [rule.id]);
+    assert.equal((await post(tester, 'Bán thực phẩm chức năng')).rows[0].status, 'pending');
+
+    const deleted = await as(db, 'authenticated', mod, `select public.delete_comment_review_rule($1)`, [rule.id]);
+    assert.equal(deleted.error, null);
+    const afterDelete = await as(db, 'authenticated', mod, `select id from public.list_comment_review_rules() where id = $1`, [rule.id]);
+    assert.equal(afterDelete.rows.length, 0);
+  });
+
+  it('rejects empty patterns, invalid regex, duplicates, and missing rule ids', async () => {
+    assert.equal((await as(db, 'authenticated', mod, `select * from public.add_comment_review_rule('   ', 'folded_word', null)`)).error?.code, '22023');
+    assert.equal((await as(db, 'authenticated', mod, `select * from public.add_comment_review_rule('[unclosed', 'raw_regex', null)`)).error?.code, '22023');
+    assert.equal((await as(db, 'authenticated', mod, `select * from public.add_comment_review_rule('dm', 'folded_word', null)`)).error?.code, '23505');
+    assert.equal((await as(db, 'authenticated', mod, `select public.toggle_comment_review_rule(999999, false)`)).error?.code, 'P0002');
+    assert.equal((await as(db, 'authenticated', mod, `select public.delete_comment_review_rule(999999)`)).error?.code, 'P0002');
+  });
+});
