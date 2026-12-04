@@ -3,8 +3,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { getErrorMessage } from "@/lib/errors";
 import type { YoChefClient } from "@/lib/supabase";
 
-import { PAGE_SIZE, searchRecipesAdvanced } from "./recipeApi";
-import type { AdvancedSearchFilters, RecipeSummary } from "./types";
+import { PAGE_SIZE, searchRecipesAdvanced } from "@/features/recipes/recipeApi";
+import type { AdvancedSearchFilters, RecipeSummary } from "@/features/recipes/types";
 
 type Result = {
   key: string;

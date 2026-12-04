@@ -1,14 +1,9 @@
 // Favorites (Phase 3.1, migration 20261113234830_phase3_favorites). Rows are
 // private: RLS returns only the signed-in user's own favorites.
 import type { YoChefClient } from "@/lib/supabase";
-import {
-  asDifficulty,
-  asNumber,
-  asText,
-  fail,
-  one,
-} from "@/features/recipes/recipeApi";
+import { asDifficulty } from "@/features/recipes/recipeApi";
 import type { RecipeSummary } from "@/features/recipes/types";
+import { asNumber, asText, fail, one } from "@/lib/supabaseMappers";
 
 const FAVORITE_SELECT =
   "created_at,recipe:recipes(id,slug,name,description,difficulty,default_servings,prep_time_minutes,cook_time_minutes," +

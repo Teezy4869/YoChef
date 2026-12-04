@@ -4,7 +4,7 @@ import { AppIcon } from "@/components/AppIcon";
 import { AppText } from "@/components/AppText";
 import { Button } from "@/components/Button";
 import { formatClock, formatSeconds } from "@/features/recipes/format";
-import { remainingSeconds, type TimerState } from "@/features/recipes/timer";
+import { remainingSeconds, type TimerState } from "@/features/cooking/timer";
 import type { RecipeStep } from "@/features/recipes/types";
 import { triggerHaptic } from "@/lib/haptics";
 import { colors, radius, shadows, spacing } from "@/theme/tokens";

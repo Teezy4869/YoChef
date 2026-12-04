@@ -3,7 +3,7 @@
 // a recipe append rows and never merge them (spec 12 §2): the same ingredient may
 // come with different units or notes.
 import { joinMeta } from "@/features/recipes/format";
-import { asNumber, asText, fail } from "@/features/recipes/recipeApi";
+import { asNumber, asText, fail } from "@/lib/supabaseMappers";
 import { shownQuantity } from "@/features/recipes/servings";
 import type { RecipeDetail } from "@/features/recipes/types";
 import type { YoChefClient } from "@/lib/supabase";

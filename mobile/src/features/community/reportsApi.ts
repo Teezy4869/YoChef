@@ -1,7 +1,7 @@
 // User reports (Phase 4.2, migration 20261114155100_phase4_content_reports).
 // A user only inserts: the database checks the target is someone else's item the
 // user can see, and that it is reported once. Reports are never read back.
-import { fail } from "@/features/recipes/recipeApi";
+import { fail } from "@/lib/supabaseMappers";
 import type { YoChefClient } from "@/lib/supabase";
 
 export type ReportTarget = "comments" | "cooking_photos";

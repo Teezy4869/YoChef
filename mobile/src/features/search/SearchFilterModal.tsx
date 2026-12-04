@@ -26,7 +26,7 @@ import {
   type Category,
   type Difficulty,
   type IngredientChip,
-} from "./types";
+} from "@/features/recipes/types";
 
 const DIFFICULTIES: Difficulty[] = ["easy", "medium", "hard"];
 const MAX_SUGGESTIONS = 6;

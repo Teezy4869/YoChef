@@ -2,7 +2,7 @@
 // The file sits in the private bucket cooking-photos under <user id>/; the row
 // carries the review status. RLS on the rows and on storage decides who sees
 // what, so a signed URL is only issued for a photo the reader may see.
-import { asText, fail, one } from "@/features/recipes/recipeApi";
+import { asText, fail, one } from "@/lib/supabaseMappers";
 import { base64ToArrayBuffer } from "@/lib/base64";
 import type { YoChefClient } from "@/lib/supabase";
 

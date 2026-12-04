@@ -1,7 +1,7 @@
 // Ratings (Phase 3.3, migration 20261114045322_phase3_ratings). Scores of
 // published recipes are public; the average comes from the view
 // public.recipe_rating_summary, which has no row while nobody has rated.
-import { asNumber, fail } from "@/features/recipes/recipeApi";
+import { asNumber, fail } from "@/lib/supabaseMappers";
 import type { YoChefClient } from "@/lib/supabase";
 
 export type RatingSummary = { count: number; average: number | null };

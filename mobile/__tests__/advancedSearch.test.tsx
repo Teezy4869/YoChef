@@ -7,7 +7,7 @@ import {
   clearSearchHistory,
   loadSearchHistory,
   removeSearchHistory,
-} from "@/features/recipes/searchHistory";
+} from "@/features/search/searchHistory";
 import { EMPTY_ADVANCED_FILTERS } from "@/features/recipes/types";
 
 import { createFakeSupabase, fakeSession } from "./helpers/fakeSupabase";

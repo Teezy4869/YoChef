@@ -28,7 +28,6 @@ import type {
 } from "./types";
 
 export { AppError as RecipeError } from "@/lib/errors";
-export { asNumber, asText, fail, one } from "@/lib/supabaseMappers";
 
 export const COVER_BUCKET = "recipe-images";
 export const PAGE_SIZE = 20;

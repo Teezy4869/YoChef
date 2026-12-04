@@ -4,9 +4,9 @@ import {
   MAX_TIMER_SECONDS,
   MIN_TIMER_SECONDS,
   remainingSeconds,
-} from "@/features/recipes/timer";
+} from "@/features/cooking/timer";
 import type { RecipeStep } from "@/features/recipes/types";
-import type { useStepTimers } from "@/features/recipes/useStepTimers";
+import type { useStepTimers } from "@/features/cooking/useStepTimers";
 import { triggerHaptic } from "@/lib/haptics";
 
 type StepTimers = ReturnType<typeof useStepTimers>;

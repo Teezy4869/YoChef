@@ -19,8 +19,8 @@ import {
   FRESH_SESSION,
   loadSession,
   type CookingSession,
-} from "@/features/recipes/cookingSession";
-import { TimerEditModal } from "@/features/recipes/TimerEditModal";
+} from "@/features/cooking/cookingSession";
+import { TimerEditModal } from "@/features/cooking/TimerEditModal";
 import type { RecipeDetail } from "@/features/recipes/types";
 import { useRecipeDetail } from "@/features/recipes/useRecipeDetail";
 import { useSupabase } from "@/lib/supabase";

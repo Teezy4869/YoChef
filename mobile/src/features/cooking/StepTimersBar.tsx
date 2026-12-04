@@ -3,7 +3,7 @@ import { StyleSheet, View } from "react-native";
 import { AppText } from "@/components/AppText";
 import { Chip } from "@/components/Chip";
 import { formatClock } from "@/features/recipes/format";
-import { remainingSeconds, type TimerState } from "@/features/recipes/timer";
+import { remainingSeconds, type TimerState } from "@/features/cooking/timer";
 import type { RecipeStep } from "@/features/recipes/types";
 import { spacing } from "@/theme/tokens";
 

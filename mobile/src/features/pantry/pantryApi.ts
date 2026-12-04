@@ -1,15 +1,10 @@
 // Pantry (My Fridge) data access & domain logic.
 // Strictly uses canonical catalog ingredients (ingredients table) and unit rules
 // aligned with public.convert_pantry_qty in 20261124155148_user_pantry.sql.
-import {
-  asDifficulty,
-  asNumber,
-  asText,
-  fail,
-  one,
-  RecipeError,
-} from "@/features/recipes/recipeApi";
+import { asDifficulty } from "@/features/recipes/recipeApi";
 import { shownQuantity } from "@/features/recipes/servings";
+import { AppError as RecipeError } from "@/lib/errors";
+import { asNumber, asText, fail, one } from "@/lib/supabaseMappers";
 import type {
   IngredientLine,
   RecipeDetail,

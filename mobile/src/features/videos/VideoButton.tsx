@@ -4,7 +4,7 @@ import { Linking, Pressable, StyleSheet, View } from "react-native";
 import { AppIcon } from "@/components/AppIcon";
 import { AppText } from "@/components/AppText";
 import { Banner } from "@/components/Banner";
-import { fail } from "@/features/recipes/recipeApi";
+import { fail } from "@/lib/supabaseMappers";
 import { useSupabase, type YoChefClient } from "@/lib/supabase";
 import { colors, radius, spacing } from "@/theme/tokens";
 

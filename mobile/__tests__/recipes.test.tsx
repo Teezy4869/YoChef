@@ -3,7 +3,8 @@ import { FlatList } from 'react-native';
 
 import App from '@/app/App';
 import { formatMinutes, joinMeta, timeLabel, totalMinutes } from '@/features/recipes/format';
-import { asNumber, searchRecipes } from '@/features/recipes/recipeApi';
+import { searchRecipes } from '@/features/recipes/recipeApi';
+import { asNumber } from '@/lib/supabaseMappers';
 import { EMPTY_FILTERS } from '@/features/recipes/types';
 
 import { createFakeSupabase } from './helpers/fakeSupabase';

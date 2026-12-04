@@ -2,7 +2,7 @@
 // what a reader sees: approved comments of published recipes, plus the signed-in
 // user's own comments unless rejected. Status is never sent: new and edited
 // comments wait for review, which the database enforces.
-import { asText, fail, one } from "@/features/recipes/recipeApi";
+import { asText, fail, one } from "@/lib/supabaseMappers";
 import type { YoChefClient } from "@/lib/supabase";
 
 export const COMMENT_MAX = 1000;

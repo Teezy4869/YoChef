@@ -7,12 +7,12 @@ import {
   clearSession,
   saveSession,
   type CookingSession,
-} from "@/features/recipes/cookingSession";
+} from "@/features/cooking/cookingSession";
 import { clampServings } from "@/features/recipes/servings";
 import type { RecipeDetail } from "@/features/recipes/types";
 import { useCookingAlarm } from "@/features/cooking/useCookingAlarm";
 import { useCookingTimerControls } from "@/features/cooking/useCookingTimerControls";
-import { useStepTimers } from "@/features/recipes/useStepTimers";
+import { useStepTimers } from "@/features/cooking/useStepTimers";
 import { triggerHaptic } from "@/lib/haptics";
 import { useSupabase } from "@/lib/supabase";
 
