@@ -98,6 +98,7 @@ export function MoveToPantryModal({
                   slug: "",
                   aliases: [],
                   commonUnits: item.unit ? [item.unit] : [],
+                  pantryGroup: "dry_other",
                 }
               : null,
             qtyText:

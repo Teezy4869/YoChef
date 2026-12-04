@@ -51,6 +51,7 @@ export type CatalogIngredient = {
   slug: string;
   aliases: string[];
   commonUnits: string[];
+  pantryGroup: PantryGroup;
 };
 
 export type PantryItem = {
@@ -95,60 +96,11 @@ export function foldVi(text: string): string {
     .trim();
 }
 
-// Vietnamese ingredient names start with their head noun ("Thịt bò thăn",
-// "Bột mì", "Nước mắm"), so the group is decided by the longest matching
-// leading word sequence, compared WITH diacritics: folding would merge cá/cà,
-// dầu/đậu and bơ/bò. Substring matching (the previous version) put "Nước",
-// "Bơ" and "Mộc nhĩ" under meat and every "Bột …" or "… tươi" under
-// vegetables (fridge audit YC-INV-07).
-const GROUP_PREFIXES: Record<PantryGroup, string[]> = {
-  meat_seafood: [
-    "thịt", "bò", "lợn", "heo", "gà", "vịt", "ngan", "ngỗng", "dê", "cừu", "thỏ",
-    "chim", "ếch", "đùi", "ức", "cổ cánh", "sườn", "ba chỉ", "chân giò", "giò",
-    "chả", "lạp xưởng", "xúc xích", "pate", "dăm bông", "giăm bông", "nạc",
-    "mỡ", "bì", "bóng bì", "lòng", "gan", "tim", "cật", "bầu dục", "mề",
-    "lưỡi", "phổi", "ruột non", "tiết", "xương", "bao tử", "phi lê", "cá",
-    "tôm", "tép", "cua", "ghẹ", "mực", "bạch tuộc", "ngao", "sò", "ốc", "hến",
-    "trai", "lươn", "rươi", "trứng", "bắp bò", "bóng cá", "đầu cá",
-  ],
-  vegetables: [
-    "rau", "cải", "bắp cải", "cà chua", "cà rốt", "cà tím", "cà pháo", "hành",
-    "tỏi", "ớt", "gừng", "riềng", "nghệ", "sả", "chanh", "nước cốt chanh",
-    "quất", "tắc", "khoai", "bí", "bông bí", "bầu", "mướp", "dưa", "dứa",
-    "dừa", "su hào", "su su", "măng", "nấm", "mộc nhĩ", "giá", "đậu bắp",
-    "đậu cô ve", "đậu hà lan", "hạt đậu hà lan", "quả đậu hà lan", "đậu que",
-    "ngô", "xà lách", "húng", "mùi", "ngò", "tía tô", "kinh giới", "lá",
-    "thì là", "thìa là", "cần", "hẹ", "hoa", "súp lơ", "củ", "chuối", "xoài",
-    "đu đủ", "khế", "me", "quả", "gấc", "sấu", "táo", "cam", "bưởi", "ổi",
-    "nhãn", "mía", "ngó sen", "hạt sen", "nhị sen", "đinh lăng", "dọc mùng",
-    "kiệu",
-  ],
-  spices: [
-    "muối", "đường", "nước mắm", "mắm", "hạt nêm", "bột ngọt", "mì chính",
-    "mỳ chính", "hạt tiêu", "tiêu", "xì dầu", "nước tương", "tương", "dầu ăn",
-    "dầu hào", "dầu mè", "dầu vừng", "dầu thực vật", "dầu chiên", "dầu rán",
-    "dầu gà", "dầu điều", "hạt điều màu", "giấm", "sa tế", "ngũ vị hương",
-    "bột cà ri", "bột nghệ", "ớt bột", "bột canh", "bột gà", "hoa hồi",
-    "thảo quả", "quế", "rau quế", "húng quế", "đinh hương", "nguyệt quế",
-    "hạt mùi", "mật ong", "mật mía", "mạch nha", "nước hàng", "nước màu",
-    "chao", "mẻ", "gia vị", "vani", "mù tạt", "diêm tiêu", "tinh dầu",
-    "sốt", "xốt", "nước sốt", "nước xốt",
-  ],
-  dry_other: [],
-};
+const PANTRY_GROUP_SET = new Set<string>(PANTRY_GROUP_ORDER);
 
-const PREFIX_INDEX: [string, PantryGroup][] = (
-  Object.entries(GROUP_PREFIXES) as [PantryGroup, string[]][]
-)
-  .flatMap(([group, prefixes]) => prefixes.map((p) => [p, group] as [string, PantryGroup]))
-  .sort((a, b) => b[0].length - a[0].length);
-
-export function classifyIngredientGroup(name: string): PantryGroup {
-  const n = name.trim().toLowerCase().normalize("NFC").replace(/\s+/g, " ");
-  for (const [prefix, group] of PREFIX_INDEX) {
-    if (n === prefix || n.startsWith(`${prefix} `)) return group;
-  }
-  return "dry_other";
+export function asPantryGroup(raw: unknown): PantryGroup {
+  const s = asText(raw);
+  return s && PANTRY_GROUP_SET.has(s) ? (s as PantryGroup) : "dry_other";
 }
 
 export function availableUnitsFor(commonUnits: string[]): string[] {
@@ -199,6 +151,7 @@ function toCatalogIngredient(r: Record<string, unknown>): CatalogIngredient {
     slug: String(r.slug ?? ""),
     aliases,
     commonUnits,
+    pantryGroup: asPantryGroup(r.pantry_group),
   };
 }
 
@@ -219,7 +172,7 @@ function toPantryItem(r: Record<string, unknown>): PantryItem | null {
     commonUnits: rawUnits,
     quantity: qty,
     unit,
-    group: classifyIngredientGroup(name),
+    group: asPantryGroup(ing?.pantry_group),
     updatedAt: String(r.updated_at ?? r.created_at ?? ""),
   };
 }
@@ -229,7 +182,7 @@ export async function fetchCatalogIngredients(
 ): Promise<CatalogIngredient[]> {
   const { data, error } = await client
     .from("ingredients")
-    .select("id,name,slug,aliases,common_units")
+    .select("id,name,slug,aliases,common_units,pantry_group")
     .order("name", { ascending: true });
   if (error) fail(error, "Không tải được danh mục nguyên liệu.");
   return ((data ?? []) as unknown as Record<string, unknown>[]).map(
@@ -244,7 +197,7 @@ export async function fetchPantry(
   const { data, error } = await client
     .from("user_pantry")
     .select(
-      "id,ingredient_id,quantity,unit,updated_at,created_at,ingredient:ingredients(id,name,common_units)",
+      "id,ingredient_id,quantity,unit,updated_at,created_at,ingredient:ingredients(id,name,common_units,pantry_group)",
     )
     .eq("user_id", userId)
     .order("updated_at", { ascending: false });

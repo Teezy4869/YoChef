@@ -26,8 +26,19 @@ export type CanonicalFood = {
   retrievedAt: string;
   nutrients: Record<string, number | null>;
 };
+export type PantryGroup = 'meat_seafood' | 'vegetables' | 'spices' | 'dry_other';
+export const PANTRY_GROUPS: readonly [PantryGroup, string][] = [
+  ['meat_seafood', 'Thịt, cá & Trứng'],
+  ['vegetables', 'Rau củ quả'],
+  ['spices', 'Gia vị & Nước chấm'],
+  ['dry_other', 'Đồ khô & Khác'],
+];
+const PANTRY_GROUP_SET = new Set<string>(PANTRY_GROUPS.map(([k]) => k));
+const asPantryGroup = (v: unknown): PantryGroup =>
+  typeof v === 'string' && PANTRY_GROUP_SET.has(v) ? (v as PantryGroup) : 'dry_other';
+
 export type Mapping = { status: string; description: string | null; externalId: string | null; values: Values } | null;
-export type IngredientRow = { id: string; name: string; mapping: Mapping };
+export type IngredientRow = { id: string; name: string; pantryGroup: PantryGroup; mapping: Mapping };
 export type Conversion = {
   id: string; ingredientId: string | null; ingredientName: string | null; unit: string; grams: number;
   source: string | null; method: string | null; verified: boolean;
@@ -73,7 +84,7 @@ const toValues = (r: Record<string, unknown> | null | undefined): Values =>
 const one = (v: unknown) => (Array.isArray(v) ? v[0] : v) as Record<string, unknown> | null | undefined;
 
 export async function listIngredients(client: AdminClient, search: string): Promise<IngredientRow[]> {
-  let q = client.from('ingredients').select(`id,name,nutrition:ingredient_nutrition(mapping_status,description,external_id,${NUT_COLS})`);
+  let q = client.from('ingredients').select(`id,name,pantry_group,nutrition:ingredient_nutrition(mapping_status,description,external_id,${NUT_COLS})`);
   if (search.trim()) q = q.ilike('name', `%${search.trim().replace(/[%_]/g, '')}%`);
   const { data, error } = await q.order('name', { ascending: true }).range(0, 99);
   if (error) fail(error, 'Không tải được nguyên liệu.');
@@ -82,9 +93,22 @@ export async function listIngredients(client: AdminClient, search: string): Prom
     return {
       id: String(r.id),
       name: String(r.name),
+      pantryGroup: asPantryGroup(r.pantry_group),
       mapping: n ? { status: String(n.mapping_status), description: (n.description as string) ?? null, externalId: (n.external_id as string) ?? null, values: toValues(n) } : null,
     };
   });
+}
+
+export async function setIngredientPantryGroup(
+  client: AdminClient,
+  ingredientId: string,
+  pantryGroup: PantryGroup,
+): Promise<void> {
+  const { error } = await client.rpc('set_ingredient_pantry_group', {
+    p_ingredient_id: ingredientId,
+    p_pantry_group: pantryGroup,
+  });
+  if (error) fail(error, 'Không cập nhật được nhóm tủ lạnh.');
 }
 
 export async function searchUsda(client: AdminClient, query: string): Promise<CanonicalFood[]> {

@@ -68,7 +68,7 @@ export function createFakeSupabase(initial: Session | null = null) {
   // Catalog fixtures, mirrored from what public.search_recipes() returns.
   const catalog = {
     categories: [] as { slug: string; name: string }[],
-    ingredients: [] as { id: string; name: string; slug: string; aliases: string[]; common_units: string[] }[],
+    ingredients: [] as { id: string; name: string; slug: string; aliases: string[]; common_units: string[]; pantry_group?: string }[],
     recipes: [] as Record<string, unknown>[], // search rows (snake_case, as the RPC returns)
     details: {} as Record<string, unknown>, // slug -> detail row
   };
@@ -372,7 +372,7 @@ export function createFakeSupabase(initial: Session | null = null) {
     const ing = catalog.ingredients.find((i) => i.id === r.ingredient_id);
     return {
       ...r,
-      ingredient: ing ? { id: ing.id, name: ing.name, common_units: ing.common_units } : null,
+      ingredient: ing ? { id: ing.id, name: ing.name, common_units: ing.common_units, pantry_group: ing.pantry_group ?? 'dry_other' } : null,
     };
   };
 

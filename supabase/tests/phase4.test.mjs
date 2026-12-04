@@ -335,14 +335,25 @@ describe('4.5 recipe CMS', () => {
     }
   });
 
-  it('creates an ingredient once per name, with a folded slug', async () => {
+  it('creates an ingredient once per name, with a folded slug and pantry_group', async () => {
     const first = await rpc(editor, `select public.create_ingredient('  Lá chanh Đà Lạt ') as id`);
     const again = await rpc(editor, `select public.create_ingredient('lá chanh đà lạt') as id`);
     assert.equal(first.rows[0].id, again.rows[0].id);
-    const [row] = await admin(db, `select slug, name from public.ingredients where id = $1`, [first.rows[0].id]);
-    assert.deepEqual(row, { slug: 'la-chanh-da-lat', name: 'Lá chanh Đà Lạt' });
+    const [row] = await admin(db, `select slug, name, pantry_group from public.ingredients where id = $1`, [first.rows[0].id]);
+    assert.deepEqual(row, { slug: 'la-chanh-da-lat', name: 'Lá chanh Đà Lạt', pantry_group: 'dry_other' });
     assert.equal((await rpc(user, `select public.create_ingredient('Muối hồng')`)).error?.code, INSUFFICIENT_PRIVILEGE);
     assert.equal((await rpc(editor, `select public.create_ingredient('   ')`)).error?.code, INVALID_PARAMETER);
+    assert.equal((await rpc(editor, `select public.create_ingredient('Bơ lạt', 'invalid_group')`)).error?.code, INVALID_PARAMETER);
+
+    const veg = await rpc(editor, `select public.create_ingredient('Rau mùi tàu', 'vegetables') as id`);
+    const [vegRow] = await admin(db, `select pantry_group from public.ingredients where id = $1`, [veg.rows[0].id]);
+    assert.equal(vegRow.pantry_group, 'vegetables');
+
+    assert.equal((await rpc(user, `select public.set_ingredient_pantry_group($1, 'vegetables')`, [first.rows[0].id])).error?.code, INSUFFICIENT_PRIVILEGE);
+    assert.equal((await rpc(editor, `select public.set_ingredient_pantry_group($1, 'bad')`, [first.rows[0].id])).error?.code, INVALID_PARAMETER);
+    assert.equal((await rpc(editor, `select public.set_ingredient_pantry_group($1, 'vegetables')`, [first.rows[0].id])).error, null);
+    const [updated] = await admin(db, `select pantry_group from public.ingredients where id = $1`, [first.rows[0].id]);
+    assert.equal(updated.pantry_group, 'vegetables');
   });
 
   it('editors upload new covers only and delete a cover no recipe uses; super admins delete any', async () => {

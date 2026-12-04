@@ -1,7 +1,4 @@
-import {
-  classifyIngredientGroup,
-  convertPantryQty,
-} from '@/features/pantry/pantryApi';
+import { convertPantryQty } from '@/features/pantry/pantryApi';
 import {
   convertQuantity,
   dimensionOf,
@@ -84,44 +81,5 @@ describe('convertQuantity', () => {
     expect(convertPantryQty(1.5, 'kg', 'g')).toBe(1500);
     expect(convertPantryQty(100, 'g', 'quả')).toBeNull();
     expect(convertPantryQty(0, 'g', 'g')).toBeNull();
-  });
-});
-
-describe('classifyIngredientGroup', () => {
-  // Real catalog names that the substring classifier put in the wrong group.
-  it.each([
-    ['Nước', 'dry_other'],
-    ['Nước dùng gà', 'dry_other'],
-    ['Bơ', 'dry_other'],
-    ['Sữa tươi', 'dry_other'],
-    ['Bột mì', 'dry_other'],
-    ['Bột năng', 'dry_other'],
-    ['Mộc nhĩ', 'vegetables'],
-    ['Tôm tươi', 'meat_seafood'],
-    ['Mực tươi', 'meat_seafood'],
-    ['Thịt nạc giăm', 'meat_seafood'],
-    ['Giăm bông', 'meat_seafood'],
-    ['Bắp bò', 'meat_seafood'],
-    ['Bầu dục lợn', 'meat_seafood'],
-    ['Cá trôi', 'meat_seafood'],
-    ['Đậu que', 'vegetables'],
-    ['Bắp cải', 'vegetables'],
-    ['Bầu', 'vegetables'],
-    ['Cà chua bi', 'vegetables'],
-    ['Bột ngọt', 'spices'],
-    ['Ớt bột', 'spices'],
-    ['Dầu ăn', 'spices'],
-    ['Đậu phụ', 'dry_other'],
-    ['Thịt bò thăn', 'meat_seafood'],
-    ['Nước mắm', 'spices'],
-    ['Bún khô', 'dry_other'],
-  ])('%s -> %s', (name, group) => {
-    expect(classifyIngredientGroup(name)).toBe(group);
-  });
-
-  it('matches whole leading words only, with any case or Unicode form', () => {
-    expect(classifyIngredientGroup('  THỊT  LỢN  ')).toBe('meat_seafood');
-    expect(classifyIngredientGroup('Cá chép'.normalize('NFD'))).toBe('meat_seafood');
-    expect(classifyIngredientGroup('Chanh quả')).toBe('vegetables'); // not "chả"
   });
 });

@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 
 import App from '@/app/App';
 import {
-  classifyIngredientGroup,
+  asPantryGroup,
   convertPantryQty,
 } from '@/features/pantry/pantryApi';
 
@@ -17,9 +17,9 @@ const ING_EGG = 'ing-egg-2';
 const ING_SALT = 'ing-salt-3';
 
 const CATALOG_INGREDIENTS = [
-  { id: ING_BEEF, name: 'Thịt bò', slug: 'thit-bo', aliases: ['bò'], common_units: ['g', 'kg'] },
-  { id: ING_EGG, name: 'Trứng gà', slug: 'trung-ga', aliases: ['trứng'], common_units: ['quả'] },
-  { id: ING_SALT, name: 'Muối', slug: 'muoi', aliases: [], common_units: ['g', 'muỗng cà phê'] },
+  { id: ING_BEEF, name: 'Thịt bò', slug: 'thit-bo', aliases: ['bò'], common_units: ['g', 'kg'], pantry_group: 'meat_seafood' },
+  { id: ING_EGG, name: 'Trứng gà', slug: 'trung-ga', aliases: ['trứng'], common_units: ['quả'], pantry_group: 'meat_seafood' },
+  { id: ING_SALT, name: 'Muối', slug: 'muoi', aliases: [], common_units: ['g', 'muỗng cà phê'], pantry_group: 'spices' },
 ];
 
 const RECIPE_SEARCH = {
@@ -73,11 +73,13 @@ function setup(pantrySeed: { ingredient_id: string; quantity: number; unit: stri
 }
 
 describe('pantry domain helpers', () => {
-  it('classifies Vietnamese ingredients into food groups', () => {
-    expect(classifyIngredientGroup('Thịt bò thăn')).toBe('meat_seafood');
-    expect(classifyIngredientGroup('Cà chua')).toBe('vegetables');
-    expect(classifyIngredientGroup('Nước mắm')).toBe('spices');
-    expect(classifyIngredientGroup('Bún khô')).toBe('dry_other');
+  it('validates DB pantry_group values and falls back to dry_other', () => {
+    expect(asPantryGroup('meat_seafood')).toBe('meat_seafood');
+    expect(asPantryGroup('vegetables')).toBe('vegetables');
+    expect(asPantryGroup('spices')).toBe('spices');
+    expect(asPantryGroup('dry_other')).toBe('dry_other');
+    expect(asPantryGroup(null)).toBe('dry_other');
+    expect(asPantryGroup('unknown')).toBe('dry_other');
   });
 
   it('converts compatible units and rejects incompatible ones', () => {

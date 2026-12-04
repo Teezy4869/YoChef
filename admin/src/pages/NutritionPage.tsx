@@ -7,10 +7,12 @@ import {
   listConversions,
   listIngredients,
   NUTRIENTS,
+  PANTRY_GROUPS,
   REASON_LABEL,
   saveConversion,
   saveMapping,
   searchUsda,
+  setIngredientPantryGroup,
   show,
   STATUS_LABEL,
   verifyConversion,
@@ -19,6 +21,7 @@ import {
   type CanonicalFood,
   type Conversion,
   type IngredientRow,
+  type PantryGroup,
   type RecipeResult,
 } from '@/lib/nutrition';
 
@@ -134,6 +137,25 @@ function IngredientsTab() {
       {current ? (
         <div className="flex flex-col gap-3 rounded-lg border border-slate-200 bg-white p-4" aria-label={`Dinh dưỡng của ${current.name}`}>
           <h2 className="text-lg font-semibold">{current.name}</h2>
+          <label className="flex items-center gap-2 text-sm">
+            <span>Nhóm tủ lạnh</span>
+            <select
+              className={input}
+              aria-label="Nhóm tủ lạnh"
+              value={current.pantryGroup}
+              disabled={busy}
+              onChange={(e) =>
+                act(
+                  () => setIngredientPantryGroup(client, current.id, e.target.value as PantryGroup),
+                  'Đã cập nhật nhóm tủ lạnh.',
+                )
+              }
+            >
+              {PANTRY_GROUPS.map(([val, label]) => (
+                <option key={val} value={val}>{label}</option>
+              ))}
+            </select>
+          </label>
           <p className="text-sm">
             Trạng thái: <strong>{STATUS_LABEL[current.mapping?.status ?? 'UNMAPPED']}</strong>
             {current.mapping?.description ? ` · USDA ${current.mapping.externalId}: ${current.mapping.description}` : ''}

@@ -366,12 +366,13 @@ describe('nutrition page', () => {
   function setup() {
     const fake = signedIn(['editor']);
     fake.tables.ingredients = [
-      { id: 'ing-1', name: 'Thịt lợn', nutrition: null },
-      { id: 'ing-2', name: 'Muối', nutrition: { mapping_status: 'CANDIDATE', description: 'Salt, table', external_id: '173468', energy_kcal: 0, protein_g: 0, fat_g: 0, carbs_g: 0, sodium_mg: 38758, saturated_fat_g: null, fiber_g: null, sugar_g: null } },
+      { id: 'ing-1', name: 'Thịt lợn', pantry_group: 'meat_seafood', nutrition: null },
+      { id: 'ing-2', name: 'Muối', pantry_group: 'spices', nutrition: { mapping_status: 'CANDIDATE', description: 'Salt, table', external_id: '173468', energy_kcal: 0, protein_g: 0, fat_g: 0, carbs_g: 0, sodium_mg: 38758, saturated_fat_g: null, fiber_g: null, sugar_g: null } },
     ];
     fake.tables.recipes = [{ id: 'r1', name: 'Thịt luộc', status: 'published', nutrition: null }];
     fake.rpcHandlers.save_ingredient_nutrition = ({ p_status }) => ({ data: p_status, error: null });
     fake.rpcHandlers.verify_ingredient_nutrition = () => ({ data: 'VERIFIED', error: null });
+    fake.rpcHandlers.set_ingredient_pantry_group = () => ({ data: null, error: null });
     renderAt('/nutrition', fake);
     return fake;
   }
@@ -399,6 +400,16 @@ describe('nutrition page', () => {
     fireEvent.click(within(panel).getByRole('button', { name: 'Xác minh' }));
     expect(await screen.findByText('Đã xác minh.')).toBeInTheDocument();
     expect(fake.rpc).toHaveBeenCalledWith('verify_ingredient_nutrition', { p_ingredient_id: 'ing-2' });
+  });
+
+  it('updates ingredient pantry group from IngredientsTab', async () => {
+    const fake = setup();
+    fireEvent.click(await screen.findByRole('button', { name: /^Thịt lợn/ }));
+    const select = screen.getByLabelText('Nhóm tủ lạnh') as HTMLSelectElement;
+    expect(select.value).toBe('meat_seafood');
+    fireEvent.change(select, { target: { value: 'dry_other' } });
+    expect(await screen.findByText('Đã cập nhật nhóm tủ lạnh.')).toBeInTheDocument();
+    expect(fake.rpc).toHaveBeenCalledWith('set_ingredient_pantry_group', { p_ingredient_id: 'ing-1', p_pantry_group: 'dry_other' });
   });
 
   it('explains an Edge Function refusal', async () => {
