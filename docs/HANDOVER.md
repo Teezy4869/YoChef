@@ -37,6 +37,7 @@ Chi tiết lộ trình: gói tài liệu gốc `YoChef_born_again/03_PHASE_0_REB
 | Mục | Giá trị |
 |---|---|
 | Repo GitHub | https://github.com/Teezy4869/YoChef |
+| Admin web (Vercel) | https://yo-chef-ashy.vercel.app (đăng nhập bằng tài khoản có vai trò; tự deploy lại mỗi lần push `main`) |
 | Người bàn giao / liên hệ | `<tên, email>` |
 | Người nhận | `<tên, email>` |
 | Ngày bàn giao | `<yyyy-mm-dd>` |
@@ -208,7 +209,7 @@ Deploy admin lên Vercel: trên vercel.com, Add New → Project → import repo 
 
 ## 13. Giới hạn đã biết
 
-- Admin web có sẵn cấu hình deploy Vercel (mục 10) nhưng chưa deploy; trước khi deploy chỉ chạy local. Màn "Duyệt nội dung" trong app vẫn còn, làm dự phòng cho trang Kiểm duyệt trên admin web.
+- Admin web đã deploy trên Vercel tại https://yo-chef-ashy.vercel.app (mục 10), kiểm tra ngày 2026-12-09: mở thẳng `/moderation` không 404, đăng nhập và trang Kiểm duyệt chạy. Màn "Duyệt nội dung" trong app vẫn còn, làm dự phòng cho trang Kiểm duyệt trên admin web.
 - Phase 4 chưa được mở trên trình duyệt thật hay máy thật; lịch làm mới video (pg_cron) chưa chạy.
 - File ảnh nấu ăn không bị xóa khi người dùng hoặc công thức bị xóa (dòng thì bị xóa theo cascade). Phase 4 **chưa** làm tác vụ dọn này. Ảnh bìa cũ của công thức cũng ở lại bucket cho tới khi editor xóa.
 - Email xác nhận dùng dịch vụ mặc định của Supabase (chỉ gửi tới thành viên team); cần SMTP riêng trước khi có người dùng thật.
