@@ -182,6 +182,8 @@ npm --prefix admin run dev      # Admin tại http://localhost:5173 (cần admin
 npm --prefix admin run build    # build admin
 ```
 
+Deploy admin lên Vercel: trên vercel.com, Add New → Project → import repo từ GitHub, đặt **Root Directory** = `admin` (Vercel tự nhận Vite: build `npm run build`, output `dist`), thêm 2 biến môi trường `VITE_SUPABASE_URL` và `VITE_SUPABASE_PUBLISHABLE_KEY` (cùng giá trị trong `admin/.env`, đều là giá trị công khai; không bao giờ thêm secret key), rồi Deploy. `admin/vercel.json` chuyển mọi đường dẫn về `index.html` để mở thẳng `/moderation` không bị 404. Sau đó mỗi lần push lên `main`, Vercel tự deploy lại. Edge Function trả CORS `*` và admin đăng nhập bằng mật khẩu, nên không phải sửa Supabase.
+
 ## 11. Quy trình làm việc
 
 - Nhánh: `main` luôn xanh; làm trên `phase-N/<bước>`, merge fast-forward, một commit cho mỗi bước.
@@ -206,7 +208,7 @@ npm --prefix admin run build    # build admin
 
 ## 13. Giới hạn đã biết
 
-- Admin web chỉ chạy local, chưa có nơi host. Màn "Duyệt nội dung" trong app vẫn còn, làm dự phòng cho trang Kiểm duyệt trên admin web.
+- Admin web có sẵn cấu hình deploy Vercel (mục 10) nhưng chưa deploy; trước khi deploy chỉ chạy local. Màn "Duyệt nội dung" trong app vẫn còn, làm dự phòng cho trang Kiểm duyệt trên admin web.
 - Phase 4 chưa được mở trên trình duyệt thật hay máy thật; lịch làm mới video (pg_cron) chưa chạy.
 - File ảnh nấu ăn không bị xóa khi người dùng hoặc công thức bị xóa (dòng thì bị xóa theo cascade). Phase 4 **chưa** làm tác vụ dọn này. Ảnh bìa cũ của công thức cũng ở lại bucket cho tới khi editor xóa.
 - Email xác nhận dùng dịch vụ mặc định của Supabase (chỉ gửi tới thành viên team); cần SMTP riêng trước khi có người dùng thật.
