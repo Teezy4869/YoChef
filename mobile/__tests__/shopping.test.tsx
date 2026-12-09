@@ -172,7 +172,7 @@ describe('shopping list', () => {
     expect(screen.getByTestId('shopping-progress')).toHaveTextContent('Đã mua 0/2');
 
     fireEvent.press(screen.getByTestId('check-all-btn'));
-    await waitFor(() => expect(screen.queryByTestId('shopping-to-buy')).toBeNull());
+    await waitFor(() => expect(screen.queryByTestId('shopping-to-buy')).not.toBeOnTheScreen());
     expect(screen.getByTestId('shopping-progress')).toHaveTextContent('Đã mua 2/2');
     expect(items(fake).every((i) => i.is_checked)).toBe(true);
   });

@@ -87,6 +87,9 @@ jest.mock('@expo/vector-icons', () => {
 
 // The first test of a suite on a cold Jest cache needs well over the default 1 s for findBy*/waitFor.
 require('@testing-library/react-native/pure').configure({ asyncUtilTimeout: 5000 });
+// In waitFor, wait for an element to go with `.not.toBeOnTheScreen()`, never `.toBeNull()`: each failed
+// toBeNull check pretty-prints the element's whole React fiber tree (seconds of blocking CPU), so React
+// cannot commit the pending update and waitFor times out at random.
 jest.setTimeout(15000);
 
 // Safe-area provider renders nothing without native metrics; use the library's own Jest mock.

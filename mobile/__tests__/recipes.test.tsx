@@ -148,7 +148,7 @@ describe('recipe list screen', () => {
     const fake = setup([row(1), row(2, { category_slug: 'canh', category_name: 'Canh', name: 'Canh 2' })]);
     await screen.findByText('Món 1');
     fireEvent.press(screen.getByLabelText('Canh'));
-    await waitFor(() => expect(screen.queryByText('Món 1')).toBeNull());
+    await waitFor(() => expect(screen.queryByText('Món 1')).not.toBeOnTheScreen());
     expect(screen.getByText('Canh 2')).toBeTruthy();
     expect(fake.rpc).toHaveBeenLastCalledWith('search_recipes', expect.objectContaining({ p_category_slug: 'canh' }));
     fireEvent.press(screen.getByLabelText('Canh'));

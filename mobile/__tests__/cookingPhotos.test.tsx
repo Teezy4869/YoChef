@@ -36,7 +36,7 @@ async function openRecipe(fake: ReturnType<typeof createFakeSupabase>) {
   render(<App rawEnv={ENV} createClient={() => fake.client} />);
   fireEvent.press(await screen.findByRole('button', { name: /^Thịt lợn kho cốt dừa\./ }));
   const section = await screen.findByTestId('cooking-photos');
-  await waitFor(() => expect(within(section).queryByLabelText('Đang tải ảnh')).toBeNull());
+  await waitFor(() => expect(within(section).queryByLabelText('Đang tải ảnh')).not.toBeOnTheScreen());
   return section;
 }
 const tiles = () => screen.queryAllByTestId('photo-tile');

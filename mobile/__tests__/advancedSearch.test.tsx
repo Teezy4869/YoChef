@@ -194,7 +194,7 @@ describe("SearchScreen and SearchFilterModal", () => {
         jest.advanceTimersByTime(350);
       });
 
-      await waitFor(() => expect(screen.queryByText("Canh chua tôm")).toBeNull());
+      await waitFor(() => expect(screen.queryByText("Canh chua tôm")).not.toBeOnTheScreen());
       expect(screen.getByText("Thịt lợn kho tiêu")).toBeTruthy();
 
       // Clear query -> recent search chip appears

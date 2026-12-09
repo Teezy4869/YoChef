@@ -30,7 +30,7 @@ async function openRecipe(fake: ReturnType<typeof createFakeSupabase>) {
   render(<App rawEnv={ENV} createClient={() => fake.client} />);
   fireEvent.press(await screen.findByRole('button', { name: /^Thịt lợn kho cốt dừa\./ }));
   const section = await screen.findByTestId('comments');
-  await waitFor(() => expect(within(section).queryByLabelText('Đang tải bình luận')).toBeNull());
+  await waitFor(() => expect(within(section).queryByLabelText('Đang tải bình luận')).not.toBeOnTheScreen());
   return section;
 }
 const rows = () => screen.queryAllByTestId('comment-row');
