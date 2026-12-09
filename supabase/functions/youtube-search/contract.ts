@@ -189,6 +189,60 @@ export async function searchCandidates(rawQuery: unknown, deps: YoutubeDeps): Pr
   return candidates;
 }
 
+// ---------------------------------------------------------------------------
+// Autofill (step 4.9): one search.list (100 units) and one videos.list (1 unit) per recipe.
+// ---------------------------------------------------------------------------
+export const AUTOFILL_DEFAULT_LIMIT = 60;
+export const AUTOFILL_MAX_LIMIT = 90;
+
+export type AutofillDue = { recipe_id: string; recipe_name: string; rejected_video_ids: string[] | null };
+export type AutofillResult =
+  | { recipe_id: string; outcome: 'assigned'; video_id: string; title: string; channel_title: string }
+  | { recipe_id: string; outcome: 'no_result' | 'failed' };
+
+/** Recipes per run: the default leaves about 4,000 of the 10,000 daily units for editors. */
+export function autofillLimit(raw: unknown): number {
+  const n = typeof raw === 'number' && Number.isInteger(raw) ? raw : AUTOFILL_DEFAULT_LIMIT;
+  return Math.min(Math.max(n, 0), AUTOFILL_MAX_LIMIT);
+}
+
+export function autofillQuery(recipeName: string): string {
+  return `cách làm ${recipeName.trim()}`.slice(0, 100).trim();
+}
+
+/**
+ * Searches each recipe in turn and keeps the first candidate, in YouTube's relevance order,
+ * that videos.list verifies and no editor has rejected. Stops calling YouTube once the
+ * quota is exhausted; the remaining recipes are reported as failed and retried later.
+ */
+export async function planAutofill(due: AutofillDue[], deps: YoutubeDeps) {
+  const results: AutofillResult[] = [];
+  let quotaExhausted = false;
+  for (const recipe of due) {
+    if (quotaExhausted) {
+      results.push({ recipe_id: recipe.recipe_id, outcome: 'failed' });
+      continue;
+    }
+    try {
+      const rejected = recipe.rejected_video_ids ?? [];
+      const candidates = (await searchCandidates(autofillQuery(recipe.recipe_name), deps)).filter(
+        (c) => !rejected.includes(c.id),
+      );
+      const checks = await checkVideos(candidates.map((c) => c.id), deps);
+      const pick = candidates.map((c) => checks.get(c.id)).find((c) => c?.verificationStatus === 'verified');
+      results.push(
+        pick?.verificationStatus === 'verified'
+          ? { recipe_id: recipe.recipe_id, outcome: 'assigned', video_id: pick.id, title: pick.title, channel_title: pick.channelTitle }
+          : { recipe_id: recipe.recipe_id, outcome: 'no_result' },
+      );
+    } catch (err) {
+      quotaExhausted = err instanceof ContractError && err.code === 'quota_exceeded';
+      results.push({ recipe_id: recipe.recipe_id, outcome: 'failed' });
+    }
+  }
+  return { results, quotaExhausted };
+}
+
 /** Pure refresh planner, so its behaviour can be tested without a database or network. */
 export function toRefreshResults(ids: string[], checks: Map<string, VideoCheck> | null) {
   return ids.map((id) => {

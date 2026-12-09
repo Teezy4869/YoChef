@@ -144,6 +144,12 @@ npx supabase functions deploy youtube-refresh --use-api --no-verify-jwt --projec
 
 `youtube-refresh` không kiểm JWT vì lịch chạy gọi nó bằng header `x-refresh-secret`. Lịch làm mới video hằng ngày: mở `supabase/scripts/youtube_schedule.sql`, thay `<the same secret>` bằng đúng chuỗi `YOUTUBE_REFRESH_SECRET`, chạy **một lần** trong SQL Editor, và không commit file đã sửa. **Trên v2 bước này chưa làm.** Khi chưa có lịch, video quá 30 ngày vẫn tự ẩn với người dùng (RLS kiểm ngày), nhưng không được xác minh lại và không bị xóa.
 
+Tự gợi ý video (4.9): cùng lần chạy đó, `youtube-refresh` tìm video cho tối đa 60 công thức chưa có video (khoảng 6.000 trên 10.000 đơn vị quota mỗi ngày), nên 236 công thức cần khoảng 4 ngày. Editor xem video tự gợi ý ở mục Video của trang sửa công thức (nhãn "Tự động gợi ý"); gỡ một video thì lần chạy sau chọn video khác. Chạy tay, ví dụ để điền trước một buổi demo (tối đa 90 công thức mỗi lần, quota tính chung với editor):
+
+```bash
+curl -X POST https://<ref>.supabase.co/functions/v1/youtube-refresh -H "x-refresh-secret: <YOUTUBE_REFRESH_SECRET>" -H "Content-Type: application/json" -d '{"autofillLimit": 90}'
+```
+
 ## 9. Kiểm tra mọi thứ đang chạy
 
 Ba tầng kiểm thử (một bước chỉ xong khi tầng 3 xanh cho phần chạm database):

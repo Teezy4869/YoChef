@@ -501,7 +501,8 @@ describe('recipe video section', () => {
     fake.tables.ingredients = [];
     fake.tables.recipes = [{ id: 'r1', slug: '001-thit-kho', name: 'Thịt kho', status: 'published', recipe_ingredients: [], recipe_steps: [] }];
     fake.tables.recipe_videos = [
-      { recipe_id: 'r1', youtube_video_id: 'zzzzzzzzzzz', title: null, channel_title: null, is_primary: false, verification_status: 'unavailable', unavailable_reason: 'not_embeddable', last_verified_at: null },
+      { recipe_id: 'r1', youtube_video_id: 'zzzzzzzzzzz', title: null, channel_title: null, is_primary: false, verification_status: 'unavailable', unavailable_reason: 'not_embeddable', last_verified_at: null, source: 'editor' },
+      { recipe_id: 'r1', youtube_video_id: 'autoautoaut', title: 'Thịt kho', channel_title: 'Bếp', is_primary: true, verification_status: 'verified', unavailable_reason: null, last_verified_at: '2026-12-01T00:00:00Z', source: 'auto' },
     ];
     fake.functions.invoke.mockImplementation(async (_name: string, opts?: unknown) => {
       const body = (opts as { body: Record<string, unknown> }).body;
@@ -513,6 +514,8 @@ describe('recipe video section', () => {
     fake.rpcHandlers.assign_recipe_video = () => ({ data: 'v1', error: null });
     renderAt('/recipes/r1/edit', fake);
     expect(await screen.findByText(/không dùng được \(video không cho nhúng\)/)).toBeInTheDocument();
+    expect(screen.getByText(/Tự động gợi ý · Video chính · đã xác minh/)).toBeInTheDocument();
+    expect(screen.getAllByText(/Tự động gợi ý ·/)).toHaveLength(1); // the editor's row has no label
     fireEvent.click(screen.getByRole('button', { name: 'Tìm trên YouTube' }));
     const cand = await screen.findByRole('listitem', { name: 'Ứng viên dQw4w9WgXcQ' });
     expect(fake.functions.invoke).toHaveBeenCalledWith('youtube-search', { body: { action: 'search', query: 'Thịt kho' } });

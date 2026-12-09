@@ -1,7 +1,15 @@
 // The youtube-search / youtube-refresh logic, run with an injected fetch (E5).
 import { checkRefreshSecret } from '../../../supabase/functions/_shared/auth.ts';
 import { ContractError } from '../../../supabase/functions/_shared/http.ts';
-import { checkVideos, searchCandidates, toRefreshResults, validateVideoId } from '../../../supabase/functions/youtube-search/contract.ts';
+import {
+  autofillLimit,
+  autofillQuery,
+  checkVideos,
+  planAutofill,
+  searchCandidates,
+  toRefreshResults,
+  validateVideoId,
+} from '../../../supabase/functions/youtube-search/contract.ts';
 
 const KEY = 'youtube-test-key-123456';
 const reply = (status: number, body: unknown) => vi.fn(async () => new Response(JSON.stringify(body), { status }));
@@ -68,6 +76,48 @@ describe('youtube contract', () => {
     await expect(searchCandidates('x', { fetchImpl: reply(200, {}), apiKey: undefined })).rejects.toMatchObject({ code: 'config_error' });
     expect(codeOf(() => validateVideoId('short'))).toBe('invalid_input');
     expect(codeOf(() => validateVideoId(' dQw4w9WgXcQ '))).toBe('ok');
+  });
+
+  it('autofill searches in Vietnamese within the query limit, and caps recipes per run', () => {
+    expect(autofillQuery('  Gà kho gừng ')).toBe('cách làm Gà kho gừng');
+    expect(autofillQuery('x'.repeat(300))).toHaveLength(100);
+    expect([undefined, 5, 500, -3, '90', 2.5].map(autofillLimit)).toEqual([60, 5, 90, 0, 60, 60]);
+  });
+
+  it('autofill keeps the first verified candidate no editor rejected, and stops at the quota', async () => {
+    const searches: Record<string, string[]> = {
+      'cách làm Gà kho': ['privatevid1', 'rejectedvid', 'goodvideo01', 'goodvideo02'],
+      'cách làm Cá chiên': [],
+    };
+    let searchesLeft = 2; // the third search.list hits the quota
+    const fetchImpl = vi.fn(async (raw: string) => {
+      const url = new URL(raw);
+      if (url.pathname.endsWith('/search')) {
+        if (searchesLeft-- <= 0) return new Response(JSON.stringify({ error: { errors: [{ reason: 'quotaExceeded' }] } }), { status: 403 });
+        const ids = searches[url.searchParams.get('q') ?? ''] ?? [];
+        return new Response(JSON.stringify({ items: ids.map((id) => ({ id: { videoId: id }, snippet: { title: id, channelTitle: 'Bếp' } })) }));
+      }
+      const asked = (url.searchParams.get('id') ?? '').split(',');
+      expect(asked).not.toContain('rejectedvid'); // never re-verified, so never re-suggested
+      const items = asked.map((id) => (id === 'privatevid1' ? video(id, { status: { privacyStatus: 'private' } }) : video(id)));
+      return new Response(JSON.stringify({ items }));
+    });
+    const due = [
+      { recipe_id: 'r1', recipe_name: 'Gà kho', rejected_video_ids: ['rejectedvid'] },
+      { recipe_id: 'r2', recipe_name: 'Cá chiên', rejected_video_ids: null },
+      { recipe_id: 'r3', recipe_name: 'Rau xào', rejected_video_ids: [] },
+      { recipe_id: 'r4', recipe_name: 'Canh chua', rejected_video_ids: [] },
+    ];
+    const plan = await planAutofill(due, { fetchImpl, apiKey: KEY });
+    expect(plan.results).toEqual([
+      { recipe_id: 'r1', outcome: 'assigned', video_id: 'goodvideo01', title: 'Cách làm goodvideo01', channel_title: 'Bếp Việt' },
+      { recipe_id: 'r2', outcome: 'no_result' },
+      { recipe_id: 'r3', outcome: 'failed' },
+      { recipe_id: 'r4', outcome: 'failed' },
+    ]);
+    expect(plan.quotaExhausted).toBe(true);
+    // r1: search + videos.list; r2: search only (nothing to verify); r3: the refused search; r4: no call.
+    expect(fetchImpl).toHaveBeenCalledTimes(4);
   });
 
   it('the refresh secret must be configured, long, and match', () => {

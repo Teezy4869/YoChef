@@ -14,7 +14,11 @@ create extension if not exists pg_net;
 -- The secret lives in Vault, not in the job text.
 select vault.create_secret('<the same secret>', 'youtube_refresh_secret', 'x-refresh-secret for youtube-refresh');
 
--- Daily re-verification of up to 50 videos (1 YouTube quota unit) plus retention.
+-- Daily: re-verification of due videos (1 YouTube quota unit per 50), automatic suggestions
+-- for up to 60 recipes without a video (about 6,000 units, step 4.9), then retention.
+-- The suggestions take about a minute, so the request waits up to 150 s (pg_net default: 5 s).
+-- If the job was scheduled before step 4.9, run cron.unschedule('yochef-youtube-refresh')
+-- first, then this statement again.
 select cron.schedule(
   'yochef-youtube-refresh',
   '17 3 * * *',
@@ -25,7 +29,8 @@ select cron.schedule(
       'Content-Type', 'application/json',
       'x-refresh-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'youtube_refresh_secret')
     ),
-    body := '{}'::jsonb
+    body := '{}'::jsonb,
+    timeout_milliseconds := 150000
   );
   $job$
 );

@@ -6,6 +6,7 @@ import { errorMessage, type AdminClient } from '@/lib/supabase';
 type StoredVideo = {
   youtube_video_id: string; title: string | null; channel_title: string | null; is_primary: boolean;
   verification_status: 'unverified' | 'verified' | 'unavailable'; unavailable_reason: string | null; last_verified_at: string | null;
+  source: 'editor' | 'auto';
 };
 type Candidate = { id: string; title: string; channelTitle: string; thumbnailUrl: string | null };
 type Check = { id: string; verificationStatus: 'verified'; title: string } | { id: string; verificationStatus: 'unavailable'; reason: string };
@@ -50,7 +51,7 @@ export function RecipeVideoSection({ recipeId, recipeName }: { recipeId: string;
     let active = true;
     client
       .from('recipe_videos')
-      .select('youtube_video_id,title,channel_title,is_primary,verification_status,unavailable_reason,last_verified_at')
+      .select('youtube_video_id,title,channel_title,is_primary,verification_status,unavailable_reason,last_verified_at,source')
       .eq('recipe_id', recipeId)
       .then(({ data, error }) => {
         if (!active) return;
@@ -103,7 +104,7 @@ export function RecipeVideoSection({ recipeId, recipeName }: { recipeId: string;
     <fieldset className="flex flex-col gap-3 rounded-lg border border-slate-200 bg-white p-4">
       <legend className="px-1 font-medium">Video YouTube</legend>
       <p className="text-xs text-slate-500">
-        Video chỉ hiện trong app khi là video chính, đã xác minh trong 30 ngày qua và công thức đã công bố. Quá 30 ngày không làm mới được thì video bị xóa.
+        Video chỉ hiện trong app khi là video chính, đã xác minh trong 30 ngày qua và công thức đã công bố. Quá 30 ngày không làm mới được thì video bị xóa. Công thức chưa có video được hệ thống tự gợi ý mỗi ngày; gỡ một video thì lần sau hệ thống chọn video khác.
       </p>
       {notice ? <p role={notice.ok ? 'status' : 'alert'} className={notice.ok ? 'text-green-800' : 'text-red-700'}>{notice.text}</p> : null}
       {stored === null ? <p role="status">Đang tải…</p> : stored.length === 0 ? <p className="text-sm text-slate-600">Chưa có video.</p> : (
@@ -113,6 +114,7 @@ export function RecipeVideoSection({ recipeId, recipeName }: { recipeId: string;
               <span className="font-mono">{v.youtube_video_id}</span>
               <span>{v.title ?? '—'}</span>
               <span className="text-xs text-slate-500">
+                {v.source === 'auto' ? 'Tự động gợi ý · ' : ''}
                 {v.is_primary ? 'Video chính · ' : ''}
                 {v.verification_status === 'verified' ? `đã xác minh ${v.last_verified_at ? new Date(v.last_verified_at).toLocaleDateString('vi-VN') : ''}` : v.verification_status === 'unavailable' ? `không dùng được (${REASON[v.unavailable_reason ?? ''] ?? v.unavailable_reason})` : 'chưa xác minh'}
               </span>
