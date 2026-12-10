@@ -480,13 +480,14 @@ describe('spices in a recipe', () => {
     expect(salt(fake)).toHaveLength(1);
   });
 
-  it('is on the bulk shopping list even when at home, and stays in the pantry', async () => {
+  it('leaves the pantry when the whole dish goes to the shopping list, measured stock stays', async () => {
     const fake = await openSpiced([{ ingredient_id: ING_SALT, quantity: null, unit: null }]);
     await screen.findByText('Có sẵn');
     fireEvent.press(screen.getByRole('button', { name: 'Thêm vào đi chợ (2 người)' }));
-    expect(await screen.findByText('Đã thêm 2 món vào danh sách đi chợ. Không gồm món ghi “Tự chuẩn bị”.')).toBeTruthy();
+    expect(await screen.findByText('Đã thêm 2 món vào danh sách đi chợ. Không gồm món ghi “Tự chuẩn bị”. Đã bỏ 1 món “Có sẵn” khỏi tủ lạnh.')).toBeTruthy();
     expect(shopping(fake)).toEqual([['Thịt bò', 300, 'g'], ['Muối', null, null]]);
-    expect(salt(fake)).toHaveLength(1);
+    expect(fake.tables.user_pantry.map((p) => [p.ingredient_id, p.quantity])).toEqual([[ING_BEEF, 500]]);
+    await screen.findByText('Thiếu');
   });
 
   it('keeps the spice in the pantry when the shopping list cannot be saved', async () => {

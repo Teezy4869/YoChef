@@ -274,6 +274,27 @@ export async function removePantryItem(
   if (error) fail(error, "Không xóa được nguyên liệu khỏi tủ.");
 }
 
+/**
+ * Shopping for something kept without an amount means it ran out: takes it out of
+ * the pantry. Measured stock stays. Returns how many rows went.
+ */
+export async function removeRanOut(
+  client: YoChefClient,
+  userId: string,
+  lines: IngredientLine[],
+): Promise<number> {
+  const shopped = new Set(
+    lines.filter((l) => !l.isSelfPrepared).map((l) => l.ingredientId),
+  );
+  const ids = (await fetchPantry(client, userId))
+    .filter((p) => p.quantity === null && shopped.has(p.ingredientId))
+    .map((p) => p.id);
+  if (ids.length === 0) return 0;
+  const { error } = await client.from("user_pantry").delete().in("id", ids);
+  if (error) fail(error, "Không xóa được nguyên liệu khỏi tủ.");
+  return ids.length;
+}
+
 export type DeductPantryInput = {
   ingredientId: string;
   quantity: number;

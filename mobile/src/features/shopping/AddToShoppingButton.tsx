@@ -7,6 +7,7 @@ import type { RootStackParamList } from "@/app/navigation/types";
 import { Banner } from "@/components/Banner";
 import { Button } from "@/components/Button";
 import { useAuth } from "@/features/auth/AuthProvider";
+import { removeRanOut } from "@/features/pantry/pantryApi";
 import type { RecipeDetail } from "@/features/recipes/types";
 import { triggerHaptic } from "@/lib/haptics";
 import { useSupabase } from "@/lib/supabase";
@@ -14,13 +15,15 @@ import { spacing } from "@/theme/tokens";
 
 import { addRecipe } from "./shoppingApi";
 
-/** Adds the recipe's ingredients, at the servings on screen, to the shopping list. */
+/** Adds the recipe's ingredients, at the servings on screen, to the shopping list; those kept without an amount leave the pantry. */
 export function AddToShoppingButton({
   recipe,
   servings,
+  onPantryChanged,
 }: {
   recipe: RecipeDetail;
   servings: number;
+  onPantryChanged: () => void;
 }) {
   const supabase = useSupabase();
   const { status, session } = useAuth();
@@ -48,6 +51,12 @@ export function AddToShoppingButton({
         recipe,
         servings,
       );
+      const ranOut = await removeRanOut(
+        supabase,
+        session.user.id,
+        recipe.ingredients,
+      );
+      if (ranOut > 0) onPantryChanged();
       triggerHaptic("success");
       setMessage({
         tone: "success",
@@ -57,7 +66,8 @@ export function AddToShoppingButton({
             : "Các món này đã có trong danh sách đi chợ.") +
           (recipe.ingredients.some((i) => i.isSelfPrepared)
             ? " Không gồm món ghi “Tự chuẩn bị”."
-            : ""),
+            : "") +
+          (ranOut > 0 ? ` Đã bỏ ${ranOut} món “Có sẵn” khỏi tủ lạnh.` : ""),
       });
     } catch (e) {
       setMessage({

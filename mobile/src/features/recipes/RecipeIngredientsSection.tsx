@@ -41,6 +41,7 @@ type Props = {
   onAddMissing?: (line: IngredientLine) => void;
   onAddToPantry?: (item: IngredientAvailability) => void;
   addingToPantry: boolean;
+  onPantryChanged: () => void;
   onAddAllToPantry: () => void;
 };
 
@@ -59,6 +60,7 @@ export function RecipeIngredientsSection({
   onAddMissing,
   onAddToPantry,
   addingToPantry,
+  onPantryChanged,
   onAddAllToPantry,
 }: Props) {
   const [expanded, setExpanded] = useState(false);
@@ -193,7 +195,11 @@ export function RecipeIngredientsSection({
           onPress={onAddAllToPantry}
         />
       ) : null}
-      <AddToShoppingButton recipe={recipe} servings={servings} />
+      <AddToShoppingButton
+        recipe={recipe}
+        servings={servings}
+        onPantryChanged={onPantryChanged}
+      />
     </View>
   );
 }

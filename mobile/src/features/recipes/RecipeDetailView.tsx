@@ -62,6 +62,7 @@ export function RecipeDetailView({ recipe, imageUri, onCook }: Props) {
             onAddMissing={d.userId ? d.addSingleMissing : undefined}
             onAddToPantry={d.userId ? d.addSingleToPantry : undefined}
             addingToPantry={d.addingToPantry}
+            onPantryChanged={d.reloadPantry}
             onAddAllToPantry={
               d.userId ? d.addAllToPantry : () => navigation.navigate("SignIn")
             }

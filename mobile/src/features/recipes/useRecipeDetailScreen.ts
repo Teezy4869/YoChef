@@ -6,7 +6,7 @@ import {
   addOrMergePantryItems,
   checkRecipeAvailability,
   pantryTopUp,
-  removePantryItem,
+  removeRanOut,
   type IngredientAvailability,
   type PantryEntryInput,
   type PantryItem,
@@ -93,7 +93,6 @@ export function useRecipeDetailScreen(
     if (base !== null) setServings(base);
   }, [base]);
 
-  const pantryItems = pantry.items;
   const sending = useRef(new Set<number>());
 
   const addSingleMissing = useCallback(
@@ -110,12 +109,8 @@ export function useRecipeDetailScreen(
           base,
           servings,
         );
-        // Stock without an amount: buying it again means it ran out.
-        const ranOut = pantryItems.filter(
-          (p) => p.ingredientId === line.ingredientId && p.quantity === null,
-        );
-        for (const p of ranOut) await removePantryItem(supabase, p.id);
-        if (ranOut.length > 0) reloadPantry();
+        const ranOut = await removeRanOut(supabase, userId, [line]);
+        if (ranOut > 0) reloadPantry();
         triggerHaptic("success");
         setShopNotice({
           tone: "success",
@@ -123,7 +118,7 @@ export function useRecipeDetailScreen(
             (added.length > 0
               ? `Đã thêm "${line.name}" vào danh sách đi chợ.`
               : `"${line.name}" đã có trong danh sách đi chợ.`) +
-            (ranOut.length > 0 ? " Đã bỏ khỏi tủ lạnh." : ""),
+            (ranOut > 0 ? " Đã bỏ khỏi tủ lạnh." : ""),
         });
       } catch (e) {
         markSent([line], false);
@@ -135,7 +130,7 @@ export function useRecipeDetailScreen(
         sending.current.delete(line.sortOrder);
       }
     },
-    [supabase, userId, base, servings, markSent, pantryItems, reloadPantry],
+    [supabase, userId, base, servings, markSent, reloadPantry],
   );
 
   const addAllMissingAndClose = useCallback(async () => {
@@ -174,6 +169,7 @@ export function useRecipeDetailScreen(
   // The stock each ingredient was last topped up from: until the pantry reloads, a
   // second tap would add the same shortfall again.
   const toppedUpFrom = useRef(new Map<string, PantryItem[]>());
+  const pantryItems = pantry.items;
 
   const addToPantry = useCallback(
     async (items: IngredientAvailability[]) => {
@@ -271,6 +267,7 @@ export function useRecipeDetailScreen(
     setShowMissingModal,
     addingMissing,
     addingToPantry,
+    reloadPantry,
     availability,
     decrementServings,
     incrementServings,
