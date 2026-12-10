@@ -1,0 +1,53 @@
+// scripts/finish_catalog.mjs: the owner-approved data write, rehearsed on PGlite.
+import { after, before, describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+
+import { buildSql } from '../../scripts/finish_catalog.mjs';
+import { admin, as, createDatabase } from './harness.mjs';
+
+describe('finish_catalog data script', () => {
+  let db;
+  before(async () => {
+    db = await createDatabase();
+    await admin(db, `insert into public.categories (slug, name) values ('mon_chinh', 'Món chính')`);
+    await admin(db, `insert into public.ingredients (slug, name, pantry_group) values
+      ('thit-lon-nac', 'Thịt lợn nạc', 'meat_seafood'), ('mo-nuoc', 'Mỡ nước', 'meat_seafood'),
+      ('nuoc', 'Nước', 'dry_other'), ('ca-rot', 'Cà rốt', 'vegetables')`);
+    // An editor's own mapping.
+    await admin(db, `insert into public.ingredient_nutrition (ingredient_id, basis, energy_kcal, protein_g, fat_g, carbs_g, sodium_mg, provider, external_id, mapping_status, verified_at)
+      select id, 'per_100g', case slug when 'ca-rot' then 48 else 900 end, 0, 100, 0, 0, 'usda', '1', 'VERIFIED', now() from public.ingredients where slug in ('ca-rot', 'mo-nuoc')`);
+    const recipe = async (slug, lard) => {
+      await admin(db, `insert into public.recipes (slug, name, category_id, default_servings, status, published_at)
+        select $1, $1, id, 2, 'published', now() from public.categories`, [slug]);
+      await admin(db, `insert into public.recipe_ingredients (recipe_id, ingredient_id, sort_order, quantity, unit, quantity_basis)
+        select r.id, i.id, i.n, case i.slug when 'mo-nuoc' then $2::numeric when 'nuoc' then 1 else 2 end,
+               case i.slug when 'mo-nuoc' then 'g' when 'nuoc' then 'lít' when 'ca-rot' then 'củ' else 'kg' end, 'book'
+        from public.recipes r, (select *, row_number() over (order by slug) n from public.ingredients where slug <> 'thit-lon-nac') i
+        where r.slug = $1`, [slug, lard]);
+    };
+    await recipe('900-thuong', 20);
+    await recipe('901-ran-ngap-dau', 200);
+    await recipe('079-thit-cho-hap', 20);
+    await db.exec(buildSql());
+    await db.exec(buildSql()); // safe to run again
+  });
+  after(() => db?.close());
+
+  it('publishes plausible estimates only, and hides the archived dishes', async () => {
+    const pub = await as(db, 'anon', null, `select r.slug, n.per_serving ->> 'energy_kcal' as k from public.recipe_nutrition n join public.recipes r on r.id = n.recipe_id`);
+    // 20 g lard x 9 + 2 carrots x 100 g x 0.48, for 2 people; the water is left out.
+    assert.deepEqual(pub.rows, [{ slug: '900-thuong', k: '138.0' }]);
+    const [{ status }] = await admin(db, `select status from public.recipes where slug = '079-thit-cho-hap'`);
+    assert.equal(status, 'archived');
+  });
+
+  it("keeps the editor's own mapping and moves what people keep at home to spices", async () => {
+    const rows = await admin(db, `select i.name, i.pantry_group, n.energy_kcal::float as k, n.mapping_status from public.ingredients i join public.ingredient_nutrition n on n.ingredient_id = i.id order by i.slug`);
+    assert.deepEqual(rows, [
+      { name: 'Cà rốt', pantry_group: 'vegetables', k: 48, mapping_status: 'VERIFIED' },
+      { name: 'Mỡ nước', pantry_group: 'spices', k: 900, mapping_status: 'VERIFIED' },
+      { name: 'Nước', pantry_group: 'spices', k: null, mapping_status: 'UNAVAILABLE' },
+      { name: 'Thịt lợn nạc', pantry_group: 'meat_seafood', k: 143, mapping_status: 'VERIFIED' },
+    ]);
+  });
+});
