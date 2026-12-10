@@ -508,6 +508,33 @@ describe('4.3 nutrition', () => {
     assert.equal((await verify(editor)).error?.code, INVALID_PARAMETER); // STALE cannot be verified
   });
 
+  it('a required line "to taste" or with no food data is left out; any other gap still blocks', async () => {
+    const verifySauceRule = () =>
+      admin(db, `update public.nutrition_unit_conversions set verified_at = now() where ingredient_id = $1`, [sauce]);
+    await verifySauceRule();
+    await admin(db, `update public.recipe_ingredients set is_optional = false where recipe_id = $1 and ingredient_id = $2`, [recipeId, leaf]);
+    try {
+      // The leaf has no amount and no mapping at all.
+      const toTaste = (await calc(editor)).rows[0].r;
+      assert.equal(toTaste.status, 'CALCULATED');
+      assert.ok(Number(toTaste.totals.energy_kcal) > 0);
+      assert.ok(toTaste.completeness < 1);
+      assert.deepEqual(toTaste.breakdown.find((b) => b.ingredient_id === leaf).reasons, ['missing_quantity', 'unmapped_nutrition']);
+
+      await admin(db, `update public.recipe_ingredients set quantity = 3, unit = 'lá', quantity_basis = 'book' where recipe_id = $1 and ingredient_id = $2`, [recipeId, leaf]);
+      const measured = (await calc(editor)).rows[0].r;
+      assert.equal(measured.status, 'INCOMPLETE');
+      assert.equal(measured.totals.energy_kcal, null);
+
+      await mapping(editor, leaf, null, 'UNAVAILABLE');
+      const noData = (await calc(editor)).rows[0].r;
+      assert.equal(noData.status, 'CALCULATED');
+      assert.deepEqual(noData.totals, toTaste.totals);
+    } finally {
+      await admin(db, `update public.recipe_ingredients set is_optional = true, quantity = null, unit = null, quantity_basis = 'to_taste' where recipe_id = $1 and ingredient_id = $2`, [recipeId, leaf]);
+    }
+  });
+
   it('saving a mapping clears its verification; a branded food or a missing USDA id cannot be verified', async () => {
     const [before] = await admin(db, `select mapping_status from public.ingredient_nutrition where ingredient_id = $1`, [sauce]);
     assert.equal(before.mapping_status, 'VERIFIED');

@@ -16,8 +16,8 @@ const MACROS = [
   ["carbs_g", "Tinh bột, đường", "g"],
 ] as const;
 
+// Sodium is left out on purpose: salt is mostly "vừa ăn", so the number would read far too low.
 const MICROS = [
-  ["sodium_mg", "Natri", "mg"],
   ["saturated_fat_g", "Chất béo bão hòa", "g"],
   ["fiber_g", "Chất xơ", "g"],
   ["sugar_g", "Đường", "g"],
@@ -131,8 +131,8 @@ export function NutritionSection({ recipeId }: { recipeId: string }) {
             })}
           </View>
           <AppText variant="caption" tone="muted">
-            Ước tính từ dữ liệu USDA cho nguyên liệu theo sách, chỉ để tham
-            khảo. “—” là chưa rõ.
+            Ước tính từ dữ liệu USDA cho nguyên liệu theo sách, chưa gồm phần
+            nêm “vừa ăn”, chỉ để tham khảo. “—” là chưa rõ.
           </AppText>
         </>
       )}

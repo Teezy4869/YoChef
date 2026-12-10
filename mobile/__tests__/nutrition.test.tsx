@@ -29,6 +29,8 @@ describe('nutrition', () => {
     expect(within(box).getByLabelText('Năng lượng: 611,3 kcal')).toBeTruthy();
     expect(within(box).getByLabelText('Tinh bột, đường: 0 g')).toBeTruthy();
     expect(within(box).getByLabelText('Đường: —')).toBeTruthy();
+    expect(within(box).queryByText('Natri')).toBeNull();
+    expect(within(box).getByText(/^Ước tính .*chưa gồm phần nêm “vừa ăn”/)).toBeTruthy();
   });
 
   it('says "not available yet" when there is no public result', async () => {
