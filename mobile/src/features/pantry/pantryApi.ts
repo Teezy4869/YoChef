@@ -322,6 +322,42 @@ export async function matchRecipesFromPantry(
 }
 
 /** Compares recipe ingredients (scaled to `servings`) against the user's pantry. */
+/** What the pantry still needs to cover this line; null when there is no amount to add ("vừa ăn"). */
+export function pantryTopUp({
+  line,
+  status,
+  neededQty,
+  pantryItem,
+}: IngredientAvailability): PantryEntryInput | null {
+  if (status !== "missing" && status !== "insufficient") return null;
+  if (!line.ingredientId || !line.unit || neededQty === null) return null;
+  const ingredientId = line.ingredientId;
+  if (!pantryItem) return { ingredientId, quantity: neededQty, unit: line.unit };
+  const needed = convertPantryQty(neededQty, line.unit, pantryItem.unit);
+  if (needed === null) return null;
+  return {
+    ingredientId,
+    quantity: needed - pantryItem.quantity,
+    unit: pantryItem.unit,
+  };
+}
+
+/**
+ * Top-ups for several lines, one per ingredient: a recipe may list an ingredient
+ * twice in units that do not convert, which would make the database refuse them all.
+ */
+export function pantryTopUps(
+  lines: IngredientAvailability[],
+): PantryEntryInput[] {
+  const byIngredient = new Map<string, PantryEntryInput>();
+  for (const line of lines) {
+    const entry = pantryTopUp(line);
+    if (entry && !byIngredient.has(entry.ingredientId))
+      byIngredient.set(entry.ingredientId, entry);
+  }
+  return [...byIngredient.values()];
+}
+
 export function checkRecipeAvailability(
   recipe: RecipeDetail,
   servings: number,
@@ -367,7 +403,8 @@ export function checkRecipeAvailability(
     if (neededInPantry === null) {
       return { line, status: "unverified", neededQty, pantryItem };
     }
-    if (pantryItem.quantity + 1e-6 < neededInPantry) {
+    // The database keeps 4 decimals: ⅓ is stored as 0.3333.
+    if (pantryItem.quantity + 1e-4 < neededInPantry) {
       return { line, status: "insufficient", neededQty, pantryItem };
     }
 

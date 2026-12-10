@@ -2,7 +2,10 @@ import { Pressable, StyleSheet, View } from "react-native";
 
 import { AppIcon } from "@/components/AppIcon";
 import { AppText } from "@/components/AppText";
-import type { IngredientAvailability } from "@/features/pantry/pantryApi";
+import {
+  pantryTopUp,
+  type IngredientAvailability,
+} from "@/features/pantry/pantryApi";
 import { colors, radius, spacing } from "@/theme/tokens";
 
 import { joinMeta } from "./format";
@@ -16,12 +19,14 @@ export function IngredientRows({
   servings,
   availability,
   onAddMissing,
+  onAddToPantry,
 }: {
   ingredients: IngredientLine[];
   defaultServings: number | null;
   servings: number;
   availability?: IngredientAvailability[];
   onAddMissing?: (line: IngredientLine) => void;
+  onAddToPantry?: (item: IngredientAvailability) => void;
 }) {
   if (ingredients.length === 0)
     return <AppText tone="muted">Chưa có danh sách nguyên liệu.</AppText>;
@@ -117,24 +122,18 @@ export function IngredientRows({
                   av.status === "insufficient" ||
                   av.status === "spice") &&
                 onAddMissing ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={`Thêm ${i.name} vào đi chợ`}
+                  <AddChip
+                    title="Đi chợ"
+                    label={`Thêm ${i.name} vào đi chợ`}
                     onPress={() => onAddMissing(i)}
-                    style={({ pressed }) => [
-                      styles.addBtn,
-                      pressed ? styles.addBtnPressed : null,
-                    ]}
-                  >
-                    <AppIcon name="add" size={14} tone="primary" />
-                    <AppText
-                      variant="caption"
-                      tone="primary"
-                      style={styles.addBtnText}
-                    >
-                      Đi chợ
-                    </AppText>
-                  </Pressable>
+                  />
+                ) : null}
+                {onAddToPantry && pantryTopUp(av) ? (
+                  <AddChip
+                    title="Tủ lạnh"
+                    label={`Thêm ${i.name} vào tủ lạnh`}
+                    onPress={() => onAddToPantry(av)}
+                  />
                 ) : null}
               </View>
             ) : null}
@@ -142,6 +141,33 @@ export function IngredientRows({
         );
       })}
     </View>
+  );
+}
+
+function AddChip({
+  title,
+  label,
+  onPress,
+}: {
+  title: string;
+  label: string;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.addBtn,
+        pressed ? styles.addBtnPressed : null,
+      ]}
+    >
+      <AppIcon name="add" size={14} tone="primary" />
+      <AppText variant="caption" tone="primary" style={styles.addBtnText}>
+        {title}
+      </AppText>
+    </Pressable>
   );
 }
 

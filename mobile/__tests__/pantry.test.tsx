@@ -3,8 +3,13 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import App from '@/app/App';
 import {
   asPantryGroup,
+  checkRecipeAvailability,
   convertPantryQty,
+  pantryTopUps,
+  type PantryItem,
 } from '@/features/pantry/pantryApi';
+
+import { parseRecipeDetail } from '@/features/recipes/recipeApi';
 
 import { createFakeSupabase, fakeSession } from './helpers/fakeSupabase';
 import { detailRow } from './helpers/recipeFixtures';
@@ -219,6 +224,99 @@ describe('recipe availability, warning modal, home matching & cooking deduction'
     fireEvent.press(screen.getByTestId('confirm-deduct-btn'));
     await screen.findByTestId('recipe-detail');
     expect(fake.tables.user_pantry).toHaveLength(0);
+  });
+});
+
+// Adding what a recipe still needs to the pantry, straight from the recipe page.
+describe('adding to the pantry from a recipe', () => {
+  const stock = (fake: ReturnType<typeof setup>, id: string) =>
+    fake.tables.user_pantry.filter((p) => p.ingredient_id === id).map((p) => [p.quantity, p.unit]);
+  const open = async (
+    seed: Parameters<typeof setup>[0],
+    prepare?: (fake: ReturnType<typeof setup>) => void,
+  ) => {
+    const fake = setup(seed);
+    prepare?.(fake);
+    fireEvent.press(await screen.findByRole('button', { name: /^Bò né\./ }));
+    await screen.findByTestId('recipe-detail');
+    return fake;
+  };
+  const withToTasteEgg = (fake: ReturnType<typeof setup>) => {
+    const row = pantryRecipeDetail();
+    Object.assign((row.recipe_ingredients as Record<string, unknown>[])[1], { quantity: null, unit: null, quantity_basis: 'to_taste' });
+    fake.catalog.details['001-bo-ne'] = row;
+  };
+
+  it('adds a missing ingredient in one tap, once even when tapped twice', async () => {
+    const fake = await open([{ ingredient_id: ING_BEEF, quantity: 500, unit: 'g' }]);
+    const add = await screen.findByRole('button', { name: 'Thêm Trứng gà vào tủ lạnh' });
+    fireEvent.press(add);
+    fireEvent.press(add);
+    expect(await screen.findByText('Đã có trong tủ (2 quả)')).toBeTruthy();
+    expect(screen.getByText('Đã thêm "Trứng gà" vào tủ lạnh.')).toBeTruthy();
+    expect(stock(fake, ING_EGG)).toEqual([[2, 'quả']]);
+    expect(screen.queryByRole('button', { name: 'Thêm Trứng gà vào tủ lạnh' })).toBeNull();
+  });
+
+  it('tops up only the shortfall, at the servings on screen and in the stock unit', async () => {
+    const fake = await open([{ ingredient_id: ING_BEEF, quantity: 0.1, unit: 'kg' }]);
+    fireEvent.press(await screen.findByRole('button', { name: 'Tăng khẩu phần' })); // 3 people: 450 g
+    fireEvent.press(await screen.findByRole('button', { name: 'Thêm Thịt bò vào tủ lạnh' }));
+    await screen.findByText('Đã thêm "Thịt bò" vào tủ lạnh.');
+    const [[quantity, unit]] = stock(fake, ING_BEEF);
+    expect(quantity).toBeCloseTo(0.45);
+    expect(unit).toBe('kg');
+  });
+
+  it('offers no pantry button for a "vừa ăn" line, only the shopping list', async () => {
+    await open([{ ingredient_id: ING_BEEF, quantity: 500, unit: 'g' }], withToTasteEgg);
+    expect(await screen.findByRole('button', { name: 'Thêm Trứng gà vào đi chợ' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Thêm Trứng gà vào tủ lạnh' })).toBeNull();
+    // Nothing else is missing, so the warning has nothing to add either.
+    fireEvent.press(screen.getByRole('button', { name: 'Bắt đầu nấu' }));
+    const modal = await screen.findByTestId('missing-ingredients-modal');
+    expect(within(modal).getByText('• Trứng gà (vừa ăn, không thêm được vào tủ)')).toBeTruthy();
+    expect(within(modal).queryByTestId('add-missing-pantry-btn')).toBeNull();
+  });
+
+  it('adds everything missing from the warning, then starts cooking', async () => {
+    const fake = await open([{ ingredient_id: ING_BEEF, quantity: 100, unit: 'g' }]);
+    await screen.findByText('Thiếu');
+    fireEvent.press(screen.getByRole('button', { name: 'Bắt đầu nấu' }));
+    fireEvent.press(await screen.findByTestId('add-missing-pantry-btn'));
+    await screen.findByTestId('cooking-mode');
+    expect(stock(fake, ING_BEEF)).toEqual([[300, 'g']]);
+    expect(stock(fake, ING_EGG)).toEqual([[2, 'quả']]);
+  });
+
+  it('stays on the recipe with a message when saving fails, and can be retried', async () => {
+    const fake = await open([{ ingredient_id: ING_BEEF, quantity: 500, unit: 'g' }]);
+    const add = await screen.findByRole('button', { name: 'Thêm Trứng gà vào tủ lạnh' });
+    const offline = () => fake.rpc.mockResolvedValueOnce({ data: null, error: { message: 'TypeError: Network request failed' } });
+    offline();
+    fireEvent.press(screen.getByRole('button', { name: 'Bắt đầu nấu' }));
+    fireEvent.press(await screen.findByTestId('add-missing-pantry-btn'));
+    expect(await screen.findByText(/Không kết nối được máy chủ/)).toBeTruthy();
+    expect(screen.queryByTestId('cooking-mode')).toBeNull();
+    fireEvent.press(add);
+    expect(await screen.findByText('Đã có trong tủ (2 quả)')).toBeTruthy();
+    expect(stock(fake, ING_EGG)).toEqual([[2, 'quả']]);
+  });
+
+  it('sends an ingredient listed twice only once, and accepts ⅓ as the database rounds it', () => {
+    const row = pantryRecipeDetail();
+    const [beef, egg] = row.recipe_ingredients as Record<string, unknown>[];
+    const recipe = parseRecipeDetail({
+      ...row,
+      recipe_ingredients: [{ ...egg, quantity: 1 / 3 }, { ...egg, sort_order: 9, unit: 'vỉ' }, { ...beef, sort_order: 2 }],
+    });
+    const { missingOrInsufficient } = checkRecipeAvailability(recipe, 2, []);
+    expect(pantryTopUps(missingOrInsufficient)).toEqual([
+      { ingredientId: ING_EGG, quantity: 1 / 3, unit: 'quả' },
+      { ingredientId: ING_BEEF, quantity: 300, unit: 'g' },
+    ]);
+    const stored = [{ ingredientId: ING_EGG, quantity: 0.3333, unit: 'quả' }] as PantryItem[];
+    expect(checkRecipeAvailability(recipe, 2, stored).lines[0].status).toBe('available');
   });
 });
 

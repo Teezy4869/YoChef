@@ -2,11 +2,18 @@ import { useFocusEffect } from "@react-navigation/native";
 import { useCallback, useMemo, useRef, useState } from "react";
 
 import { useAuth } from "@/features/auth/AuthProvider";
-import { checkRecipeAvailability } from "@/features/pantry/pantryApi";
+import {
+  addOrMergePantryItems,
+  checkRecipeAvailability,
+  pantryTopUps,
+  type IngredientAvailability,
+  type PantryItem,
+} from "@/features/pantry/pantryApi";
 import { usePantry } from "@/features/pantry/usePantry";
 import { clampServings, MIN_SERVINGS } from "@/features/recipes/servings";
 import type { IngredientLine, RecipeDetail } from "@/features/recipes/types";
 import { addIngredientLines } from "@/features/shopping/shoppingApi";
+import { getErrorMessage } from "@/lib/errors";
 import { triggerHaptic } from "@/lib/haptics";
 import { useSupabase } from "@/lib/supabase";
 
@@ -42,6 +49,7 @@ export function useRecipeDetailScreen(
   const [shopNotice, setShopNotice] = useState<ShopNotice | null>(null);
   const [showMissingModal, setShowMissingModal] = useState(false);
   const [addingMissing, setAddingMissing] = useState(false);
+  const [addingToPantry, setAddingToPantry] = useState(false);
 
   const availability = useMemo(
     () =>
@@ -109,6 +117,61 @@ export function useRecipeDetailScreen(
     }
   }, [supabase, userId, availability, base, servings]);
 
+  // The stock each ingredient was last topped up from: until the pantry reloads, a
+  // second tap would add the same shortfall again.
+  const toppedUpFrom = useRef(new Map<string, PantryItem[]>());
+  const pantryItems = pantry.items;
+
+  const addToPantry = useCallback(
+    async (items: IngredientAvailability[]) => {
+      const done = toppedUpFrom.current;
+      const entries = pantryTopUps(items).filter(
+        (e) => done.get(e.ingredientId) !== pantryItems,
+      );
+      for (const e of entries) done.set(e.ingredientId, pantryItems);
+      try {
+        await addOrMergePantryItems(supabase, entries);
+      } catch (e) {
+        for (const entry of entries) done.delete(entry.ingredientId);
+        throw e;
+      }
+      triggerHaptic("success");
+      reloadPantry();
+    },
+    [supabase, pantryItems, reloadPantry],
+  );
+
+  const addSingleToPantry = useCallback(
+    async (item: IngredientAvailability) => {
+      setShopNotice(null);
+      try {
+        await addToPantry([item]);
+        setShopNotice({
+          tone: "success",
+          text: `Đã thêm "${item.line.name}" vào tủ lạnh.`,
+        });
+      } catch (e) {
+        setShopNotice({ tone: "error", text: getErrorMessage(e, "Không thêm được vào tủ lạnh.", true) });
+      }
+    },
+    [addToPantry],
+  );
+
+  const addAllToPantryAndCook = useCallback(async () => {
+    if (!availability) return;
+    setAddingToPantry(true);
+    try {
+      await addToPantry(availability.missingOrInsufficient);
+      setShowMissingModal(false);
+      onCook(servings);
+    } catch (e) {
+      setShowMissingModal(false);
+      setShopNotice({ tone: "error", text: getErrorMessage(e, "Không thêm được vào tủ lạnh.", true) });
+    } finally {
+      setAddingToPantry(false);
+    }
+  }, [addToPantry, availability, onCook, servings]);
+
   const handleStartCook = useCallback(() => {
     if (availability && availability.missingOrInsufficient.length > 0) {
       setShowMissingModal(true);
@@ -126,12 +189,15 @@ export function useRecipeDetailScreen(
     showMissingModal,
     setShowMissingModal,
     addingMissing,
+    addingToPantry,
     availability,
     decrementServings,
     incrementServings,
     resetServings,
     addSingleMissing,
     addAllMissingAndClose,
+    addSingleToPantry,
+    addAllToPantryAndCook,
     handleStartCook,
   };
 }

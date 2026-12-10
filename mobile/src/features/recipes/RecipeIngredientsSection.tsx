@@ -38,6 +38,7 @@ type Props = {
   onIncrementServings: () => void;
   onResetServings: () => void;
   onAddMissing?: (line: IngredientLine) => void;
+  onAddToPantry?: (item: IngredientAvailability) => void;
 };
 
 /** Servings stepper, ingredient list with collapse toggle, and shopping action for RecipeDetailScreen. */
@@ -52,6 +53,7 @@ export function RecipeIngredientsSection({
   onIncrementServings,
   onResetServings,
   onAddMissing,
+  onAddToPantry,
 }: Props) {
   const [expanded, setExpanded] = useState(false);
 
@@ -139,6 +141,7 @@ export function RecipeIngredientsSection({
         servings={servings}
         availability={availability}
         onAddMissing={onAddMissing}
+        onAddToPantry={onAddToPantry}
       />
 
       {hasMore ? (

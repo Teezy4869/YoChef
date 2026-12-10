@@ -56,6 +56,7 @@ export function RecipeDetailView({ recipe, imageUri, onCook }: Props) {
             onIncrementServings={d.incrementServings}
             onResetServings={d.resetServings}
             onAddMissing={d.userId ? d.addSingleMissing : undefined}
+            onAddToPantry={d.userId ? d.addSingleToPantry : undefined}
           />
           <RecipeStepsSection recipeId={recipe.id} steps={recipe.steps} />
           <RecipeDetailFooter recipeId={recipe.id} source={recipe.source} />
@@ -77,12 +78,14 @@ export function RecipeDetailView({ recipe, imageUri, onCook }: Props) {
         visible={d.showMissingModal}
         availability={d.availability}
         addingMissing={d.addingMissing}
+        addingToPantry={d.addingToPantry}
         onClose={() => d.setShowMissingModal(false)}
         onContinueCook={() => {
           d.setShowMissingModal(false);
           onCook(d.servings);
         }}
         onAddAllMissing={d.addAllMissingAndClose}
+        onAddAllToPantry={d.addAllToPantryAndCook}
       />
     </View>
   );
