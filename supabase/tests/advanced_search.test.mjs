@@ -327,6 +327,22 @@ describe('search_recipes_advanced', () => {
     assert.equal(noPantry.rows[0].missing_count, null);
   });
 
+  it('never counts spices in pantry matching, but still finds and filters by them', async () => {
+    // 004 needs thit-lon (in Alice's pantry) and tom (not): as a spice, tom stops being missing.
+    await admin(db, `update public.ingredients set pantry_group = 'spices' where id = $1`, [ingIds.tom]);
+    try {
+      const fullOnly = await advSearch('authenticated', userAlice, { pantryMode: 'full_only' });
+      assert.deepEqual(slugs(fullOnly).sort(), ['001-thit-kho', '003-dau-sot', '004-thit-nuong']);
+      const row = fullOnly.rows.find((r) => r.slug === '004-thit-nuong');
+      assert.deepEqual([row.matched_count, row.required_count, row.missing_count], [1, 1, 0]);
+
+      assert.deepEqual(slugs(await advSearch('anon', null, { includeIds: [ingIds.tom] })).sort(), ['002-canh-chua-tom', '004-thit-nuong']);
+      assert.equal(slugs(await advSearch('anon', null, { excludeIds: [ingIds.tom] })).includes('004-thit-nuong'), false);
+    } finally {
+      await admin(db, `update public.ingredients set pantry_group = 'dry_other' where id = $1`, [ingIds.tom]);
+    }
+  });
+
   it('supports all four sort modes', async () => {
     const fastest = await advSearch('anon', null, { sortBy: 'fastest' });
     // 003 (15m), 002 (25m), 001 (45m), 004 (NULL last)

@@ -209,6 +209,27 @@ describe('user_pantry', () => {
     ]);
   });
 
+  it('match_recipes_from_pantry never counts spices, as matched or as missing', async () => {
+    await admin(db, `update public.ingredients set pantry_group = 'spices' where id = $1`, [ingSalt]);
+    try {
+      const match = async (uid) =>
+        (await as(db, 'authenticated', uid, `select slug, matched_count, required_count, missing_count from public.match_recipes_from_pantry(20, 0)`)).rows;
+      // Salt no longer keeps Alice's eggs from being enough for 002.
+      assert.deepEqual(await match(alice), [
+        { slug: '001-bo-ne', matched_count: 2, required_count: 2, missing_count: 0 },
+        { slug: '002-trung-chien', matched_count: 1, required_count: 1, missing_count: 0 },
+      ]);
+      // A pantry holding only salt suggests nothing.
+      await as(db, 'authenticated', bob, `insert into public.user_pantry (user_id, ingredient_id, quantity, unit) values ($1, $2, 100, 'g')`, [bob, ingSalt]);
+      assert.deepEqual(await match(bob), []);
+      const anon = await as(db, 'anon', null, `select * from public.match_recipes_from_pantry(20, 0)`);
+      assert.equal(anon.error?.code, INSUFFICIENT_PRIVILEGE);
+    } finally {
+      await admin(db, `delete from public.user_pantry where user_id = $1`, [bob]);
+      await admin(db, `update public.ingredients set pantry_group = 'dry_other' where id = $1`, [ingSalt]);
+    }
+  });
+
   it('deduct_pantry_ingredients subtracts convertible units and deletes items depleted to 0 or below', async () => {
     // Alice has 1750 g beef and 4 quả egg. Deduct 1.25 kg beef (-> 500 g left) and 5 quả egg (-> deleted, never negative).
     const ded = await as(
