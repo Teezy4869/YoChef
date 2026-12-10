@@ -164,6 +164,7 @@ function AddChip({
   added?: boolean;
   onPress: () => void;
 }) {
+  const tone = added ? "success" : "primary";
   return (
     <Pressable
       accessibilityRole="button"
@@ -173,11 +174,12 @@ function AddChip({
       onPress={onPress}
       style={({ pressed }) => [
         styles.addBtn,
+        added ? styles.addBtnDone : null,
         pressed ? styles.addBtnPressed : null,
       ]}
     >
-      <AppIcon name={added ? "checkmark" : "add"} size={14} tone="primary" />
-      <AppText variant="caption" tone="primary" style={styles.addBtnText}>
+      <AppIcon name={added ? "checkmark" : "add"} size={14} tone={tone} />
+      <AppText variant="caption" tone={tone} style={styles.addBtnText}>
         {added ? "Đã thêm" : title}
       </AppText>
     </Pressable>
@@ -223,6 +225,7 @@ const styles = StyleSheet.create({
     borderColor: colors.primary,
     backgroundColor: colors.surface,
   },
+  addBtnDone: { borderColor: colors.success },
   addBtnPressed: { backgroundColor: colors.primarySoft },
   addBtnText: { fontWeight: "600" },
 });

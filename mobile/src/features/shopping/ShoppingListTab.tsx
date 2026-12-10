@@ -6,6 +6,7 @@ import { AppText } from "@/components/AppText";
 import { Banner } from "@/components/Banner";
 import { Button } from "@/components/Button";
 import { EmptyState } from "@/components/EmptyState";
+import { NoticeModal } from "@/components/NoticeModal";
 import { MoveToPantryModal } from "@/features/pantry/MoveToPantryModal";
 import { triggerHaptic } from "@/lib/haptics";
 import { colors, radius, shadows, spacing, touchTarget } from "@/theme/tokens";
@@ -79,7 +80,7 @@ export function ShoppingListTab({
         </View>
       ) : null}
 
-      {movedNotice ? <Banner tone="success" message={movedNotice} /> : null}
+      <NoticeModal text={movedNotice} setText={setMovedNotice} />
       {list.actionError ? (
         <Banner tone="error" message={list.actionError} />
       ) : null}

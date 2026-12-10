@@ -19,11 +19,6 @@ import { getErrorMessage } from "@/lib/errors";
 import { triggerHaptic } from "@/lib/haptics";
 import { useSupabase } from "@/lib/supabase";
 
-export type ShopNotice = {
-  tone: "success" | "error";
-  text: string;
-};
-
 /** Manages servings scaling, pantry availability, shopping additions, and cook launch for RecipeDetailScreen. */
 export function useRecipeDetailScreen(
   recipe: RecipeDetail,
@@ -48,7 +43,8 @@ export function useRecipeDetailScreen(
 
   const base = recipe.defaultServings;
   const [servings, setServings] = useState(base ?? MIN_SERVINGS);
-  const [shopNotice, setShopNotice] = useState<ShopNotice | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [shopError, setShopError] = useState<string | null>(null);
   const [showMissingModal, setShowMissingModal] = useState(false);
   // Lines sent to the shopping list, at the servings they were sent for.
   const [sent, setSent] = useState<{ servings: number; lines: Set<number> }>({
@@ -99,33 +95,18 @@ export function useRecipeDetailScreen(
     async (line: IngredientLine) => {
       if (!userId || sending.current.has(line.sortOrder)) return;
       sending.current.add(line.sortOrder);
-      setShopNotice(null);
+      setShopError(null);
       markSent([line], true); // before the request: a second tap must not add it again
       try {
-        const added = await addIngredientLines(
-          supabase,
-          userId,
-          [line],
-          base,
-          servings,
-        );
+        await addIngredientLines(supabase, userId, [line], base, servings);
         const ranOut = await removeRanOut(supabase, userId, [line]);
         if (ranOut > 0) reloadPantry();
         triggerHaptic("success");
-        setShopNotice({
-          tone: "success",
-          text:
-            (added.length > 0
-              ? `Đã thêm "${line.name}" vào danh sách đi chợ.`
-              : `"${line.name}" đã có trong danh sách đi chợ.`) +
-            (ranOut > 0 ? " Đã bỏ khỏi tủ lạnh." : ""),
-        });
       } catch (e) {
         markSent([line], false);
-        setShopNotice({
-          tone: "error",
-          text: e instanceof Error ? e.message : "Không thêm được vào đi chợ.",
-        });
+        setShopError(
+          e instanceof Error ? e.message : "Không thêm được vào đi chợ.",
+        );
       } finally {
         sending.current.delete(line.sortOrder);
       }
@@ -135,6 +116,7 @@ export function useRecipeDetailScreen(
 
   const addAllMissingAndClose = useCallback(async () => {
     if (!userId || !availability) return;
+    setShopError(null);
     setAddingMissing(true);
     try {
       const lines = availability.missingOrInsufficient.map((m) => m.line);
@@ -148,18 +130,15 @@ export function useRecipeDetailScreen(
       triggerHaptic("success");
       markSent(lines, true);
       setShowMissingModal(false);
-      setShopNotice({
-        tone: "success",
-        text:
-          added.length > 0
-            ? `Đã thêm ${added.length} nguyên liệu còn thiếu vào danh sách đi chợ.`
-            : "Các nguyên liệu còn thiếu đã có trong danh sách đi chợ.",
-      });
+      setNotice(
+        added.length > 0
+          ? `Đã thêm ${added.length} nguyên liệu còn thiếu vào danh sách đi chợ.`
+          : "Các nguyên liệu còn thiếu đã có trong danh sách đi chợ.",
+      );
     } catch (e) {
-      setShopNotice({
-        tone: "error",
-        text: e instanceof Error ? e.message : "Không thêm được vào đi chợ.",
-      });
+      setShopError(
+        e instanceof Error ? e.message : "Không thêm được vào đi chợ.",
+      );
       setShowMissingModal(false);
     } finally {
       setAddingMissing(false);
@@ -195,39 +174,33 @@ export function useRecipeDetailScreen(
 
   const addSingleToPantry = useCallback(
     async (item: IngredientAvailability) => {
-      setShopNotice(null);
+      setShopError(null);
       try {
         await addToPantry([item]);
-        setShopNotice({
-          tone: "success",
-          text: `Đã thêm "${item.line.name}" vào tủ lạnh.`,
-        });
       } catch (e) {
-        setShopNotice({ tone: "error", text: getErrorMessage(e, "Không thêm được vào tủ lạnh.", true) });
+        setShopError(getErrorMessage(e, "Không thêm được vào tủ lạnh.", true));
       }
     },
     [addToPantry],
   );
 
   const addAllToPantry = useCallback(async () => {
-    setShopNotice(null);
+    setShopError(null);
     if (!availability) {
       reloadPantry();
-      setShopNotice({ tone: "error", text: "Chưa tải được tủ lạnh. Vui lòng thử lại." });
+      setShopError("Chưa tải được tủ lạnh. Vui lòng thử lại.");
       return;
     }
     setAddingToPantry(true);
     try {
       const count = await addToPantry(availability.lines);
-      setShopNotice({
-        tone: "success",
-        text:
-          count > 0
-            ? `Đã thêm ${count} nguyên liệu vào tủ lạnh.`
-            : "Tủ lạnh đã có đủ nguyên liệu của món này.",
-      });
+      setNotice(
+        count > 0
+          ? `Đã thêm ${count} nguyên liệu vào tủ lạnh.`
+          : "Tủ lạnh đã có đủ nguyên liệu của món này.",
+      );
     } catch (e) {
-      setShopNotice({ tone: "error", text: getErrorMessage(e, "Không thêm được vào tủ lạnh.", true) });
+      setShopError(getErrorMessage(e, "Không thêm được vào tủ lạnh.", true));
     } finally {
       setAddingToPantry(false);
     }
@@ -242,7 +215,7 @@ export function useRecipeDetailScreen(
       onCook(servings);
     } catch (e) {
       setShowMissingModal(false);
-      setShopNotice({ tone: "error", text: getErrorMessage(e, "Không thêm được vào tủ lạnh.", true) });
+      setShopError(getErrorMessage(e, "Không thêm được vào tủ lạnh.", true));
     } finally {
       setAddingToPantry(false);
     }
@@ -261,7 +234,9 @@ export function useRecipeDetailScreen(
     servings,
     base,
     canScale: base !== null,
-    shopNotice,
+    notice,
+    setNotice,
+    shopError,
     addedToShopping,
     showMissingModal,
     setShowMissingModal,

@@ -6,6 +6,7 @@ import { StyleSheet, View } from "react-native";
 import type { RootStackParamList } from "@/app/navigation/types";
 import { Banner } from "@/components/Banner";
 import { Button } from "@/components/Button";
+import { NoticeModal } from "@/components/NoticeModal";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { removeRanOut } from "@/features/pantry/pantryApi";
 import type { RecipeDetail } from "@/features/recipes/types";
@@ -30,10 +31,8 @@ export function AddToShoppingButton({
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<{
-    tone: "success" | "error";
-    text: string;
-  } | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   if (recipe.ingredients.length === 0) return null;
 
@@ -43,7 +42,7 @@ export function AddToShoppingButton({
       return;
     }
     setBusy(true);
-    setMessage(null);
+    setError(null);
     try {
       const added = await addRecipe(
         supabase,
@@ -58,23 +57,19 @@ export function AddToShoppingButton({
       );
       if (ranOut > 0) onPantryChanged();
       triggerHaptic("success");
-      setMessage({
-        tone: "success",
-        text:
-          (added.length > 0
-            ? `Đã thêm ${added.length} món vào danh sách đi chợ.`
-            : "Các món này đã có trong danh sách đi chợ.") +
+      setNotice(
+        (added.length > 0
+          ? `Đã thêm ${added.length} món vào danh sách đi chợ.`
+          : "Các món này đã có trong danh sách đi chợ.") +
           (recipe.ingredients.some((i) => i.isSelfPrepared)
             ? " Không gồm món ghi “Tự chuẩn bị”."
             : "") +
           (ranOut > 0 ? ` Đã bỏ ${ranOut} món “Có sẵn” khỏi tủ lạnh.` : ""),
-      });
+      );
     } catch (e) {
-      setMessage({
-        tone: "error",
-        text:
-          e instanceof Error ? e.message : "Có lỗi xảy ra. Vui lòng thử lại.",
-      });
+      setError(
+        e instanceof Error ? e.message : "Có lỗi xảy ra. Vui lòng thử lại.",
+      );
     } finally {
       setBusy(false);
     }
@@ -89,7 +84,8 @@ export function AddToShoppingButton({
         loading={busy}
         onPress={press}
       />
-      {message ? <Banner tone={message.tone} message={message.text} /> : null}
+      {error ? <Banner tone="error" message={error} /> : null}
+      <NoticeModal text={notice} setText={setNotice} />
     </View>
   );
 }

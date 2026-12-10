@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 
 import App from '@/app/App';
 import {
@@ -9,6 +9,7 @@ import {
 } from '@/features/pantry/pantryApi';
 
 import { parseRecipeDetail } from '@/features/recipes/recipeApi';
+import { colors } from '@/theme/tokens';
 
 import { createFakeSupabase, fakeSession } from './helpers/fakeSupabase';
 import { detailRow } from './helpers/recipeFixtures';
@@ -296,7 +297,7 @@ describe('adding to the pantry from a recipe', () => {
     fireEvent.press(add);
     fireEvent.press(add);
     expect(await screen.findByText('Đã có trong tủ (2 quả)')).toBeTruthy();
-    expect(screen.getByText('Đã thêm "Trứng gà" vào tủ lạnh.')).toBeTruthy();
+    expect(screen.queryByTestId('notice-modal')).toBeNull(); // the row itself says so
     expect(stock(fake, ING_EGG)).toEqual([[2, 'quả']]);
     expect(screen.queryByRole('button', { name: 'Thêm Trứng gà vào tủ lạnh' })).toBeNull();
   });
@@ -305,7 +306,7 @@ describe('adding to the pantry from a recipe', () => {
     const fake = await open([{ ingredient_id: ING_BEEF, quantity: 0.1, unit: 'kg' }]);
     fireEvent.press(await screen.findByRole('button', { name: 'Tăng khẩu phần' })); // 3 people: 450 g
     fireEvent.press(await screen.findByRole('button', { name: 'Thêm Thịt bò vào tủ lạnh' }));
-    await screen.findByText('Đã thêm "Thịt bò" vào tủ lạnh.');
+    await waitFor(() => expect(stock(fake, ING_BEEF)[0][0]).toBeGreaterThan(0.1));
     const [[quantity, unit]] = stock(fake, ING_BEEF);
     expect(quantity).toBeCloseTo(0.45);
     expect(unit).toBe('kg');
@@ -317,9 +318,10 @@ describe('adding to the pantry from a recipe', () => {
     const buy = screen.getByRole('button', { name: 'Thêm Trứng gà vào đi chợ' });
     fireEvent.press(buy);
     fireEvent.press(buy);
-    expect(await screen.findByText('Đã thêm "Trứng gà" vào danh sách đi chợ.')).toBeTruthy();
+    await waitFor(() => expect(fake.tables.shopping_list_items).toHaveLength(1));
     expect(screen.getByRole('button', { name: 'Thêm Trứng gà vào đi chợ, đã thêm' })).toBeDisabled();
-    expect(fake.tables.shopping_list_items).toHaveLength(1);
+    expect(screen.getByText('Đã thêm')).toHaveStyle({ color: colors.success });
+    expect(screen.queryByTestId('notice-modal')).toBeNull();
 
     fireEvent.press(screen.getByRole('button', { name: 'Thêm Trứng gà vào tủ lạnh' }));
     expect(await screen.findByText('Có sẵn')).toBeTruthy();
@@ -346,18 +348,21 @@ describe('adding to the pantry from a recipe', () => {
     expect(await screen.findByText('Đã thêm 3 nguyên liệu vào tủ lạnh.')).toBeTruthy();
     expectStocked();
     await screen.findByText('Đã có trong tủ (300 g)');
+    fireEvent.press(screen.getByRole('button', { name: 'OK' }));
+    expect(screen.queryByTestId('notice-modal')).toBeNull();
     fireEvent.press(all);
     expect(await screen.findByText('Tủ lạnh đã có đủ nguyên liệu của món này.')).toBeTruthy();
     expectStocked();
   });
 
-  it('says so when the ingredient is already on the shopping list', async () => {
+  it('does not list an ingredient again when it is already on the shopping list', async () => {
     const fake = await open([{ ingredient_id: ING_BEEF, quantity: 500, unit: 'g' }]);
     fireEvent.press(await screen.findByRole('button', { name: 'Thêm vào đi chợ (2 người)' }));
     await screen.findByText(/^Đã thêm \d món/);
     const before = fake.tables.shopping_list_items.length;
     fireEvent.press(screen.getByRole('button', { name: 'Thêm Trứng gà vào đi chợ' }));
-    expect(await screen.findByText('"Trứng gà" đã có trong danh sách đi chợ.')).toBeTruthy();
+    expect(await screen.findByText('Đã thêm')).toBeTruthy();
+    await act(async () => { await new Promise((r) => setTimeout(r, 100)); });
     expect(fake.tables.shopping_list_items).toHaveLength(before);
   });
 
@@ -451,19 +456,19 @@ describe('spices in a recipe', () => {
     await screen.findByText('Thiếu');
     expect(screen.queryByRole('button', { name: /Thêm Nước vào/ })).toBeNull();
 
-    const runOut = async (text: string) => {
+    const runOut = async () => {
       fireEvent.press(screen.getByRole('button', { name: 'Thêm Muối vào tủ lạnh' }));
       await screen.findByText('Có sẵn');
       expect(salt(fake).map((p) => [p.quantity, p.unit])).toEqual([[null, null]]);
       fireEvent.press(screen.getByRole('button', { name: 'Thêm Muối vào đi chợ' }));
-      expect(await screen.findByText(text)).toBeTruthy();
       await screen.findByText('Thiếu');
+      expect(screen.getByText('Đã thêm')).toBeTruthy();
       expect(salt(fake)).toEqual([]);
       expect(shopping(fake)).toEqual([['Muối', null, null]]);
     };
-    await runOut('Đã thêm "Muối" vào danh sách đi chợ. Đã bỏ khỏi tủ lạnh.');
+    await runOut();
     // Running out again still works while the first one waits on the list.
-    await runOut('"Muối" đã có trong danh sách đi chợ. Đã bỏ khỏi tủ lạnh.');
+    await runOut();
   });
 
   it('counts a spice with an old amount as there, and never deducts it', async () => {

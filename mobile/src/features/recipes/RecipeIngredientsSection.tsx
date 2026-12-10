@@ -14,7 +14,6 @@ import type {
   RecipeDetail,
   ServingBasis,
 } from "@/features/recipes/types";
-import type { ShopNotice } from "@/features/recipes/useRecipeDetailScreen";
 import { AddToShoppingButton } from "@/features/shopping/AddToShoppingButton";
 import { triggerHaptic } from "@/lib/haptics";
 import { colors, radius, shadows, spacing, touchTarget } from "@/theme/tokens";
@@ -33,7 +32,7 @@ type Props = {
   base: number | null;
   canScale: boolean;
   availability?: IngredientAvailability[];
-  shopNotice: ShopNotice | null;
+  shopError: string | null;
   addedToShopping?: ReadonlySet<number>;
   onDecrementServings: () => void;
   onIncrementServings: () => void;
@@ -52,7 +51,7 @@ export function RecipeIngredientsSection({
   base,
   canScale,
   availability,
-  shopNotice,
+  shopError,
   addedToShopping,
   onDecrementServings,
   onIncrementServings,
@@ -182,9 +181,7 @@ export function RecipeIngredientsSection({
         </Pressable>
       ) : null}
 
-      {shopNotice ? (
-        <Banner tone={shopNotice.tone} message={shopNotice.text} />
-      ) : null}
+      {shopError ? <Banner tone="error" message={shopError} /> : null}
 
       {recipe.ingredients.length > 0 ? (
         <Button

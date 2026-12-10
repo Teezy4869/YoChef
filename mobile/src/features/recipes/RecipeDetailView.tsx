@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import type { RootStackParamList } from "@/app/navigation/types";
+import { NoticeModal } from "@/components/NoticeModal";
 import { timeLabel } from "@/features/recipes/format";
 import { MissingIngredientsModal } from "@/features/recipes/MissingIngredientsModal";
 import { RecipeDetailFooter } from "@/features/recipes/RecipeDetailFooter";
@@ -54,7 +55,7 @@ export function RecipeDetailView({ recipe, imageUri, onCook }: Props) {
             base={d.base}
             canScale={d.canScale}
             availability={d.availability?.lines}
-            shopNotice={d.shopNotice}
+            shopError={d.shopError}
             onDecrementServings={d.decrementServings}
             onIncrementServings={d.incrementServings}
             onResetServings={d.resetServings}
@@ -83,6 +84,7 @@ export function RecipeDetailView({ recipe, imageUri, onCook }: Props) {
         />
       ) : null}
 
+      <NoticeModal text={d.notice} setText={d.setNotice} />
       <MissingIngredientsModal
         visible={d.showMissingModal}
         availability={d.availability}
