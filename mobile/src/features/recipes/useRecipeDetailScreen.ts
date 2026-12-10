@@ -6,6 +6,7 @@ import { checkRecipeAvailability } from "@/features/pantry/pantryApi";
 import { usePantry } from "@/features/pantry/usePantry";
 import { clampServings, MIN_SERVINGS } from "@/features/recipes/servings";
 import type { IngredientLine, RecipeDetail } from "@/features/recipes/types";
+import { addIngredientLines } from "@/features/shopping/shoppingApi";
 import { triggerHaptic } from "@/lib/haptics";
 import { useSupabase } from "@/lib/supabase";
 
@@ -69,8 +70,6 @@ export function useRecipeDetailScreen(
       if (!userId) return;
       setShopNotice(null);
       try {
-        const { addIngredientLines } =
-          await import("@/features/shopping/shoppingApi");
         await addIngredientLines(supabase, userId, [line], base, servings);
         triggerHaptic("success");
         setShopNotice({
@@ -91,8 +90,6 @@ export function useRecipeDetailScreen(
     if (!userId || !availability) return;
     setAddingMissing(true);
     try {
-      const { addIngredientLines } =
-        await import("@/features/shopping/shoppingApi");
       const lines = availability.missingOrInsufficient.map((m) => m.line);
       await addIngredientLines(supabase, userId, lines, base, servings);
       triggerHaptic("success");
