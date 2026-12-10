@@ -8,7 +8,6 @@ import { Button } from "@/components/Button";
 import { EmptyState } from "@/components/EmptyState";
 import { ListRowSkeleton } from "@/components/Skeleton";
 import { TextField } from "@/components/TextField";
-import { formatQuantity } from "@/features/recipes/servings";
 import { useSupabase } from "@/lib/supabase";
 import { colors, radius, shadows, spacing, touchTarget } from "@/theme/tokens";
 
@@ -18,6 +17,7 @@ import {
   foldVi,
   PANTRY_GROUP_LABEL,
   PANTRY_GROUP_ORDER,
+  stockText,
   type CatalogIngredient,
   type PantryGroup,
   type PantryItem,
@@ -34,6 +34,7 @@ const GROUP_ICON: Record<PantryGroup, IconName> = {
   vegetables: "leaf-outline",
   spices: "flask-outline",
   dry_other: "cube-outline",
+  self_prepared: "water-outline",
 };
 
 export function PantryTab({
@@ -104,6 +105,7 @@ export function PantryTab({
       vegetables: [],
       spices: [],
       dry_other: [],
+      self_prepared: [],
     };
     for (const item of filtered) {
       map[item.group].push(item);
@@ -180,7 +182,7 @@ export function PantryTab({
                 <Pressable
                   key={item.id}
                   accessibilityRole="button"
-                  accessibilityLabel={`${item.name}, ${formatQuantity(item.quantity, true)} ${item.unit}`}
+                  accessibilityLabel={`${item.name}, ${stockText(item)}`}
                   onPress={() => setEditing(item)}
                   style={({ pressed }) => [
                     styles.itemRow,
@@ -192,7 +194,7 @@ export function PantryTab({
                   <AppText style={styles.itemName}>{item.name}</AppText>
                   <View style={styles.qtyPill}>
                     <AppText variant="label" tone="primary" tabularNums>
-                      {`${formatQuantity(item.quantity, true)} ${item.unit}`}
+                      {stockText(item)}
                     </AppText>
                   </View>
                 </Pressable>

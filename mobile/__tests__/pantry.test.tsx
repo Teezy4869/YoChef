@@ -57,7 +57,9 @@ function pantryRecipeDetail() {
   });
 }
 
-function setup(pantrySeed: { ingredient_id: string; quantity: number; unit: string }[] = []) {
+type Seed = { ingredient_id: string; quantity: number | null; unit: string | null }[];
+
+function setup(pantrySeed: Seed = []) {
   const fake = createFakeSupabase(fakeSession({ id: USER }));
   fake.catalog.categories = [{ slug: 'mon_chinh', name: 'Món chính' }];
   fake.catalog.ingredients = CATALOG_INGREDIENTS;
@@ -82,6 +84,7 @@ describe('pantry domain helpers', () => {
     expect(asPantryGroup('vegetables')).toBe('vegetables');
     expect(asPantryGroup('spices')).toBe('spices');
     expect(asPantryGroup('dry_other')).toBe('dry_other');
+    expect(asPantryGroup('self_prepared')).toBe('self_prepared');
     expect(asPantryGroup(null)).toBe('dry_other');
     expect(asPantryGroup('unknown')).toBe('dry_other');
   });
@@ -154,6 +157,47 @@ describe('pantry tab & shopping transfer', () => {
     // Beef merged: 200g + 1kg = 1200g; s1 removed, s2 stayed
     expect(fake.tables.user_pantry.find((p) => p.ingredient_id === ING_BEEF)?.quantity).toBe(1200);
     expect(fake.tables.shopping_list_items.map((i) => i.id)).toEqual(['s2']);
+  });
+});
+
+describe('ingredients kept without an amount', () => {
+  it('asks no amount for spices and "vừa ăn" lines when bought', async () => {
+    const fake = setup();
+    fake.tables.shopping_lists = [{ id: 'l1', user_id: USER, name: 'Danh sách mua sắm', created_at: '2026-11-24T00:00:00Z' }];
+    fake.tables.shopping_list_items = [
+      { id: 's1', shopping_list_id: 'l1', ingredient_id: ING_SALT, label: 'Muối', quantity: 2, unit: 'thìa canh', note: null, is_checked: true, sort_order: 0 },
+      { id: 's2', shopping_list_id: 'l1', ingredient_id: ING_EGG, label: 'Trứng gà', quantity: null, unit: null, note: 'vừa ăn', is_checked: true, sort_order: 1 },
+    ];
+    fireEvent.press(await screen.findByRole('button', { name: /^Chợ & Tủ/ }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Cất vào tủ lạnh (2)' }));
+    const modal = await screen.findByTestId('move-to-pantry-modal');
+    expect(await within(modal).findAllByText('Có sẵn, không cần số lượng')).toHaveLength(2);
+    expect(within(modal).queryByLabelText('Số lượng')).toBeNull();
+    fireEvent.press(screen.getByTestId('confirm-move-pantry-btn'));
+    expect(await screen.findByText('Đã cất 2 món vào tủ lạnh.')).toBeTruthy();
+    expect(fake.tables.user_pantry.map((p) => [p.ingredient_id, p.quantity, p.unit])).toEqual([
+      [ING_SALT, null, null],
+      [ING_EGG, null, null],
+    ]);
+    expect(fake.tables.shopping_list_items).toEqual([]);
+  });
+
+  it('adds a spice without an amount, shows "Có sẵn", and can be removed', async () => {
+    const fake = setup();
+    fireEvent.press(await screen.findByRole('button', { name: /^Chợ & Tủ/ }));
+    fireEvent.press(await screen.findByTestId('segment-pantry'));
+    fireEvent.press(await screen.findByTestId('open-pantry-add-btn'));
+    fireEvent.changeText(await screen.findByLabelText('Chọn nguyên liệu chuẩn'), 'muoi');
+    fireEvent.press(await screen.findByRole('button', { name: 'Chọn Muối' }));
+    expect(screen.queryByLabelText('Số lượng trong tủ')).toBeNull();
+    fireEvent.press(screen.getByRole('button', { name: 'Thêm vào tủ lạnh' }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Muối, Có sẵn' }));
+    const modal = await screen.findByTestId('pantry-edit-modal');
+    expect(within(modal).queryByLabelText('Số lượng hiện có')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Lưu thay đổi' })).toBeNull();
+    fireEvent.press(screen.getByRole('button', { name: 'Xóa khỏi tủ lạnh' }));
+    expect(await screen.findByTestId('pantry-empty')).toBeTruthy();
+    expect(fake.tables.user_pantry).toEqual([]);
   });
 });
 
@@ -231,7 +275,7 @@ describe('adding to the pantry from a recipe', () => {
   const stock = (fake: ReturnType<typeof setup>, id: string) =>
     fake.tables.user_pantry.filter((p) => p.ingredient_id === id).map((p) => [p.quantity, p.unit]);
   const open = async (
-    seed: Parameters<typeof setup>[0],
+    seed: Seed,
     prepare?: (fake: ReturnType<typeof setup>) => void,
   ) => {
     const fake = setup(seed);
@@ -267,18 +311,44 @@ describe('adding to the pantry from a recipe', () => {
     expect(unit).toBe('kg');
   });
 
-  it('never counts a "vừa ăn" line as missing, but offers the shopping list, once', async () => {
+  it('counts a "vừa ăn" line as missing until it is in the pantry, without an amount', async () => {
     const fake = await open([{ ingredient_id: ING_BEEF, quantity: 500, unit: 'g' }], withToTasteEgg);
-    const add = await screen.findByRole('button', { name: 'Thêm Trứng gà vào đi chợ' });
-    expect(screen.queryByText('Thiếu')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Thêm Trứng gà vào tủ lạnh' })).toBeNull();
-    fireEvent.press(add);
-    fireEvent.press(add);
+    await screen.findByText('Thiếu');
+    const buy = screen.getByRole('button', { name: 'Thêm Trứng gà vào đi chợ' });
+    fireEvent.press(buy);
+    fireEvent.press(buy);
     expect(await screen.findByText('Đã thêm "Trứng gà" vào danh sách đi chợ.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Thêm Trứng gà vào đi chợ, đã thêm' })).toBeDisabled();
     expect(fake.tables.shopping_list_items).toHaveLength(1);
-    fireEvent.press(screen.getByRole('button', { name: 'Bắt đầu nấu' }));
-    await screen.findByTestId('cooking-mode');
+
+    fireEvent.press(screen.getByRole('button', { name: 'Thêm Trứng gà vào tủ lạnh' }));
+    expect(await screen.findByText('Có sẵn')).toBeTruthy();
+    expect(screen.queryByText('Thiếu')).toBeNull();
+    expect(stock(fake, ING_EGG)).toEqual([[null, null]]);
+  });
+
+  it('never takes stock without an amount for a line that needs one', () => {
+    const recipe = parseRecipeDetail(pantryRecipeDetail()); // 300 g beef, 2 eggs
+    const some = [{ ingredientId: ING_EGG, quantity: null, unit: null }] as PantryItem[];
+    expect(checkRecipeAvailability(recipe, 2, some).lines[1].status).toBe('missing');
+  });
+
+  it('puts the whole dish in the pantry in one tap, adding only what is short', async () => {
+    const fake = await open([{ ingredient_id: ING_BEEF, quantity: 100, unit: 'g' }]);
+    await screen.findByText('Thiếu');
+    const all = screen.getByRole('button', { name: 'Thêm vào tủ lạnh (2 người)' });
+    const expectStocked = () => {
+      expect(stock(fake, ING_BEEF)).toEqual([[300, 'g']]);
+      expect(stock(fake, ING_EGG)).toEqual([[2, 'quả']]);
+      expect(stock(fake, ING_SALT)).toEqual([[null, null]]);
+    };
+    fireEvent.press(all);
+    expect(await screen.findByText('Đã thêm 3 nguyên liệu vào tủ lạnh.')).toBeTruthy();
+    expectStocked();
+    await screen.findByText('Đã có trong tủ (300 g)');
+    fireEvent.press(all);
+    expect(await screen.findByText('Tủ lạnh đã có đủ nguyên liệu của món này.')).toBeTruthy();
+    expectStocked();
   });
 
   it('says so when the ingredient is already on the shopping list', async () => {
@@ -351,40 +421,82 @@ describe('adding to the pantry from a recipe', () => {
   });
 });
 
-// Spices are assumed to be at home: never missing, left out of the bulk shopping export.
+// A spice is there or out, whatever the recipe needs; water and the like never count.
 describe('spices in a recipe', () => {
+  const ING_WATER = 'ing-water-4';
   const line = (sort_order: number, quantity: number | null, unit: string | null, ingredient: Record<string, unknown>) => ({
     sort_order, quantity, unit, quantity_basis: quantity === null ? 'to_taste' : 'book',
     preparation_note: null, quantity_note: null, is_optional: false, ingredient,
   });
-  const openSpiced = async () => {
-    const fake = setup([{ ingredient_id: ING_BEEF, quantity: 500, unit: 'g' }]);
+  const openSpiced = async (seed: Seed = []) => {
+    const fake = setup([{ ingredient_id: ING_BEEF, quantity: 500, unit: 'g' }, ...seed]);
     fake.catalog.details['001-bo-ne'] = {
       ...pantryRecipeDetail(),
       recipe_ingredients: [
         line(1, 300, 'g', { id: ING_BEEF, name: 'Thịt bò', pantry_group: 'meat_seafood' }),
         line(2, 1, 'thìa cà phê', { id: ING_SALT, name: 'Muối', pantry_group: 'spices' }),
+        line(3, 2, 'lít', { id: ING_WATER, name: 'Nước', pantry_group: 'self_prepared' }),
       ],
     };
     fireEvent.press(await screen.findByRole('button', { name: /^Bò né\./ }));
     await screen.findByText('Tự chuẩn bị');
     return fake;
   };
+  const salt = (fake: ReturnType<typeof setup>) => fake.tables.user_pantry.filter((p) => p.ingredient_id === ING_SALT);
+  const shopping = (fake: ReturnType<typeof setup>) =>
+    (fake.tables.shopping_list_items ?? []).map((i) => [i.label, i.quantity, i.unit]);
 
-  it('does not warn about a missing spice before cooking', async () => {
-    await openSpiced();
-    expect(screen.queryByText('Thiếu')).toBeNull();
-    fireEvent.press(screen.getByRole('button', { name: 'Bắt đầu nấu' }));
-    await screen.findByTestId('cooking-mode');
+  it('is missing until put in the pantry, then always there, until sent to the shopping list', async () => {
+    const fake = await openSpiced();
+    await screen.findByText('Thiếu');
+    expect(screen.queryByRole('button', { name: /Thêm Nước vào/ })).toBeNull();
+
+    const runOut = async (text: string) => {
+      fireEvent.press(screen.getByRole('button', { name: 'Thêm Muối vào tủ lạnh' }));
+      await screen.findByText('Có sẵn');
+      expect(salt(fake).map((p) => [p.quantity, p.unit])).toEqual([[null, null]]);
+      fireEvent.press(screen.getByRole('button', { name: 'Thêm Muối vào đi chợ' }));
+      expect(await screen.findByText(text)).toBeTruthy();
+      await screen.findByText('Thiếu');
+      expect(salt(fake)).toEqual([]);
+      expect(shopping(fake)).toEqual([['Muối', null, null]]);
+    };
+    await runOut('Đã thêm "Muối" vào danh sách đi chợ. Đã bỏ khỏi tủ lạnh.');
+    // Running out again still works while the first one waits on the list.
+    await runOut('"Muối" đã có trong danh sách đi chợ. Đã bỏ khỏi tủ lạnh.');
   });
 
-  it('leaves spices out of the shopping list', async () => {
-    const fake = await openSpiced();
-    const labels = () => (fake.tables.shopping_list_items ?? []).map((i) => i.label);
+  it('counts a spice with an old amount as there, and never deducts it', async () => {
+    const fake = await openSpiced([{ ingredient_id: ING_SALT, quantity: 1, unit: 'g' }]);
+    expect(await screen.findByText('Có sẵn')).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: 'Bắt đầu nấu' }));
+    await screen.findByTestId('cooking-mode');
+    fireEvent.press(screen.getByRole('button', { name: 'Hoàn thành' }));
+    const modal = await screen.findByTestId('deduct-pantry-modal');
+    expect(within(modal).getByText('Thịt bò')).toBeTruthy();
+    expect(within(modal).queryByText('Muối')).toBeNull();
+    fireEvent.press(screen.getByTestId('confirm-deduct-btn'));
+    await screen.findByTestId('recipe-detail');
+    expect(salt(fake)).toHaveLength(1);
+  });
+
+  it('is on the bulk shopping list even when at home, and stays in the pantry', async () => {
+    const fake = await openSpiced([{ ingredient_id: ING_SALT, quantity: null, unit: null }]);
+    await screen.findByText('Có sẵn');
     fireEvent.press(screen.getByRole('button', { name: 'Thêm vào đi chợ (2 người)' }));
-    expect(await screen.findByText('Đã thêm 1 món vào danh sách đi chợ. Không gồm món ghi “Tự chuẩn bị”.')).toBeTruthy();
-    expect(labels()).toEqual(['Thịt bò']);
-    expect(screen.queryByRole('button', { name: 'Thêm Muối vào đi chợ' })).toBeNull();
+    expect(await screen.findByText('Đã thêm 2 món vào danh sách đi chợ. Không gồm món ghi “Tự chuẩn bị”.')).toBeTruthy();
+    expect(shopping(fake)).toEqual([['Thịt bò', 300, 'g'], ['Muối', null, null]]);
+    expect(salt(fake)).toHaveLength(1);
+  });
+
+  it('keeps the spice in the pantry when the shopping list cannot be saved', async () => {
+    const fake = await openSpiced([{ ingredient_id: ING_SALT, quantity: null, unit: null }]);
+    await screen.findByText('Có sẵn');
+    fake.failNext('shopping_list_items', 'insert');
+    fireEvent.press(screen.getByRole('button', { name: 'Thêm Muối vào đi chợ' }));
+    expect(await screen.findByText('Không lưu được món vào danh sách.')).toBeTruthy();
+    expect(salt(fake)).toHaveLength(1);
+    expect(screen.getByText('Có sẵn')).toBeTruthy();
   });
 });
 
@@ -409,9 +521,9 @@ describe('pantry editor unit conversion', () => {
   });
 
   it('clears the amount instead of reinterpreting it when units cannot be converted', async () => {
-    // Salt by the spoon (volume) to grams (mass) needs a density nobody verified.
-    setup([{ ingredient_id: ING_SALT, quantity: 2, unit: 'muỗng cà phê' }]);
-    const modal = await openEditor('Muối, 2 muỗng cà phê');
+    // A spoon (volume) to grams (mass) needs a density nobody verified.
+    setup([{ ingredient_id: ING_BEEF, quantity: 2, unit: 'muỗng cà phê' }]);
+    const modal = await openEditor('Thịt bò, 2 muỗng cà phê');
     fireEvent.press(within(modal).getByRole('button', { name: 'g' }));
     expect(within(modal).getByLabelText('Số lượng hiện có').props.value).toBe('');
     expect(within(modal).getByText(/Không quy đổi được muỗng cà phê sang g/)).toBeTruthy();

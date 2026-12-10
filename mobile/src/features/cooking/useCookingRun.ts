@@ -2,6 +2,7 @@ import { useKeepAwake } from "expo-keep-awake";
 import { useEffect, useMemo, useState } from "react";
 
 import { useAuth } from "@/features/auth/AuthProvider";
+import { stockForLine } from "@/features/pantry/pantryApi";
 import { usePantry } from "@/features/pantry/usePantry";
 import {
   clearSession,
@@ -61,13 +62,12 @@ export function useCookingRun({
     setAlarmActive(Boolean(timerControls.activeDoneStep));
   }, [timerControls.activeDoneStep, setAlarmActive]);
 
-  const hasPantryMatch = useMemo(() => {
-    if (!userId || pantry.items.length === 0) return false;
-    const owned = new Set(pantry.items.map((p) => p.ingredientId));
-    return recipe.ingredients.some(
-      (i) => i.ingredientId !== null && owned.has(i.ingredientId),
-    );
-  }, [userId, pantry.items, recipe.ingredients]);
+  const hasPantryMatch = useMemo(
+    () =>
+      userId !== null &&
+      recipe.ingredients.some((i) => stockForLine(pantry.items, i) !== null),
+    [userId, pantry.items, recipe.ingredients],
+  );
 
   const finish = () => {
     triggerHaptic("success");

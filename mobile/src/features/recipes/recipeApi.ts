@@ -226,6 +226,7 @@ function toIngredient(r: Row): IngredientLine | null {
     ingredientId: asText(ingredient?.id),
     name,
     isSpice: ingredient?.pantry_group === "spices",
+    isSelfPrepared: ingredient?.pantry_group === "self_prepared",
     // "To taste" is always null; a stray 0 from bad data is unknown too.
     quantity: basis === "to_taste" || q === null || q <= 0 ? null : q,
     unit: asText(r.unit),

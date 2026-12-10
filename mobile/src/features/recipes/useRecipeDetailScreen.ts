@@ -6,6 +6,7 @@ import {
   addOrMergePantryItems,
   checkRecipeAvailability,
   pantryTopUp,
+  removePantryItem,
   type IngredientAvailability,
   type PantryEntryInput,
   type PantryItem,
@@ -92,9 +93,13 @@ export function useRecipeDetailScreen(
     if (base !== null) setServings(base);
   }, [base]);
 
+  const pantryItems = pantry.items;
+  const sending = useRef(new Set<number>());
+
   const addSingleMissing = useCallback(
     async (line: IngredientLine) => {
-      if (!userId) return;
+      if (!userId || sending.current.has(line.sortOrder)) return;
+      sending.current.add(line.sortOrder);
       setShopNotice(null);
       markSent([line], true); // before the request: a second tap must not add it again
       try {
@@ -105,13 +110,20 @@ export function useRecipeDetailScreen(
           base,
           servings,
         );
+        // Stock without an amount: buying it again means it ran out.
+        const ranOut = pantryItems.filter(
+          (p) => p.ingredientId === line.ingredientId && p.quantity === null,
+        );
+        for (const p of ranOut) await removePantryItem(supabase, p.id);
+        if (ranOut.length > 0) reloadPantry();
         triggerHaptic("success");
         setShopNotice({
           tone: "success",
           text:
-            added.length > 0
+            (added.length > 0
               ? `Đã thêm "${line.name}" vào danh sách đi chợ.`
-              : `"${line.name}" đã có trong danh sách đi chợ.`,
+              : `"${line.name}" đã có trong danh sách đi chợ.`) +
+            (ranOut.length > 0 ? " Đã bỏ khỏi tủ lạnh." : ""),
         });
       } catch (e) {
         markSent([line], false);
@@ -119,9 +131,11 @@ export function useRecipeDetailScreen(
           tone: "error",
           text: e instanceof Error ? e.message : "Không thêm được vào đi chợ.",
         });
+      } finally {
+        sending.current.delete(line.sortOrder);
       }
     },
-    [supabase, userId, base, servings, markSent],
+    [supabase, userId, base, servings, markSent, pantryItems, reloadPantry],
   );
 
   const addAllMissingAndClose = useCallback(async () => {
@@ -160,7 +174,6 @@ export function useRecipeDetailScreen(
   // The stock each ingredient was last topped up from: until the pantry reloads, a
   // second tap would add the same shortfall again.
   const toppedUpFrom = useRef(new Map<string, PantryItem[]>());
-  const pantryItems = pantry.items;
 
   const addToPantry = useCallback(
     async (items: IngredientAvailability[]) => {
@@ -179,6 +192,7 @@ export function useRecipeDetailScreen(
       }
       triggerHaptic("success");
       reloadPantry();
+      return entries.length;
     },
     [supabase, pantryItems, reloadPantry],
   );
@@ -198,6 +212,30 @@ export function useRecipeDetailScreen(
     },
     [addToPantry],
   );
+
+  const addAllToPantry = useCallback(async () => {
+    setShopNotice(null);
+    if (!availability) {
+      reloadPantry();
+      setShopNotice({ tone: "error", text: "Chưa tải được tủ lạnh. Vui lòng thử lại." });
+      return;
+    }
+    setAddingToPantry(true);
+    try {
+      const count = await addToPantry(availability.lines);
+      setShopNotice({
+        tone: "success",
+        text:
+          count > 0
+            ? `Đã thêm ${count} nguyên liệu vào tủ lạnh.`
+            : "Tủ lạnh đã có đủ nguyên liệu của món này.",
+      });
+    } catch (e) {
+      setShopNotice({ tone: "error", text: getErrorMessage(e, "Không thêm được vào tủ lạnh.", true) });
+    } finally {
+      setAddingToPantry(false);
+    }
+  }, [addToPantry, availability, reloadPantry]);
 
   const addAllToPantryAndCook = useCallback(async () => {
     if (!availability) return;
@@ -240,6 +278,7 @@ export function useRecipeDetailScreen(
     addSingleMissing,
     addAllMissingAndClose,
     addSingleToPantry,
+    addAllToPantry,
     addAllToPantryAndCook,
     handleStartCook,
   };

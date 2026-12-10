@@ -4,12 +4,13 @@ import { AppIcon } from "@/components/AppIcon";
 import { AppText } from "@/components/AppText";
 import {
   pantryTopUp,
+  stockText,
   type IngredientAvailability,
 } from "@/features/pantry/pantryApi";
 import { colors, radius, spacing } from "@/theme/tokens";
 
 import { joinMeta } from "./format";
-import { formatQuantity, quantityText } from "./servings";
+import { quantityText } from "./servings";
 import type { IngredientLine } from "./types";
 
 /** Ingredient list scaled to `servings`. Shared by the detail and cooking screens. */
@@ -84,8 +85,8 @@ export function IngredientRows({
                     <AppIcon name="checkmark-circle" size={14} tone="success" />
                     <AppText variant="caption" tone="success">
                       {av.pantryItem
-                        ? `Đã có trong tủ (${formatQuantity(av.pantryItem.quantity, true)} ${av.pantryItem.unit})`
-                        : "Đã có trong tủ"}
+                        ? `Đã có trong tủ (${stockText(av.pantryItem)})`
+                        : "Có sẵn"}
                     </AppText>
                   </View>
                 ) : av.status === "insufficient" ? (
@@ -93,7 +94,7 @@ export function IngredientRows({
                     <AppIcon name="alert-circle" size={14} tone="primary" />
                     <AppText variant="caption" tone="primary">
                       {av.pantryItem
-                        ? `Thiếu (tủ còn ${formatQuantity(av.pantryItem.quantity, true)} ${av.pantryItem.unit})`
+                        ? `Thiếu (tủ còn ${stockText(av.pantryItem)})`
                         : "Không đủ"}
                     </AppText>
                   </View>
@@ -101,7 +102,7 @@ export function IngredientRows({
                   <View style={[styles.badge, styles.badgeWarn]}>
                     <AppIcon name="help-circle-outline" size={14} tone="primary" />
                     <AppText variant="caption" tone="primary">
-                      {`Tủ có ${formatQuantity(av.pantryItem.quantity, true)} ${av.pantryItem.unit}, chưa so được với ${i.unit ?? "đơn vị món"}`}
+                      {`Tủ có ${stockText(av.pantryItem)}, chưa so được với ${i.unit ?? "đơn vị món"}`}
                     </AppText>
                   </View>
                 ) : av.status === "missing" ? (
@@ -115,24 +116,28 @@ export function IngredientRows({
                       Thiếu
                     </AppText>
                   </View>
-                ) : av.status === "spice" ? (
+                ) : av.status === "self_prepared" ? (
                   <AppText variant="caption" tone="muted">
                     Tự chuẩn bị
                   </AppText>
                 ) : null}
 
+                {/* "Có sẵn" also offers the shopping list: that is how the user says it ran out. */}
                 {(av.status === "missing" ||
                   av.status === "insufficient" ||
-                  av.status === "to_taste") &&
+                  (av.status === "available" && !av.pantryItem)) &&
                 onAddMissing ? (
                   <AddChip
                     title="Đi chợ"
                     label={`Thêm ${i.name} vào đi chợ`}
-                    added={addedToShopping?.has(i.sortOrder)}
+                    added={
+                      av.status !== "available" &&
+                      addedToShopping?.has(i.sortOrder)
+                    }
                     onPress={() => onAddMissing(i)}
                   />
                 ) : null}
-                {onAddToPantry && pantryTopUp(av) ? (
+                {onAddToPantry && av.status !== "optional" && pantryTopUp(av) ? (
                   <AddChip
                     title="Tủ lạnh"
                     label={`Thêm ${i.name} vào tủ lạnh`}

@@ -55,7 +55,7 @@ export function AddToShoppingButton({
           (added.length > 0
             ? `Đã thêm ${added.length} món vào danh sách đi chợ.`
             : "Các món này đã có trong danh sách đi chợ.") +
-          (recipe.ingredients.some((i) => i.isSpice)
+          (recipe.ingredients.some((i) => i.isSelfPrepared)
             ? " Không gồm món ghi “Tự chuẩn bị”."
             : ""),
       });

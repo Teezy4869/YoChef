@@ -1,7 +1,9 @@
 import { useNavigation } from "@react-navigation/native";
+import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import type { RootStackParamList } from "@/app/navigation/types";
 import { timeLabel } from "@/features/recipes/format";
 import { MissingIngredientsModal } from "@/features/recipes/MissingIngredientsModal";
 import { RecipeDetailFooter } from "@/features/recipes/RecipeDetailFooter";
@@ -21,7 +23,8 @@ type Props = {
 
 /** Full recipe detail view rendered once the recipe has loaded. */
 export function RecipeDetailView({ recipe, imageUri, onCook }: Props) {
-  const navigation = useNavigation();
+  const navigation =
+    useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const insets = useSafeAreaInsets();
   const d = useRecipeDetailScreen(recipe, onCook);
   const time = timeLabel(recipe.prepTimeMinutes, recipe.cookTimeMinutes);
@@ -58,6 +61,10 @@ export function RecipeDetailView({ recipe, imageUri, onCook }: Props) {
             addedToShopping={d.addedToShopping}
             onAddMissing={d.userId ? d.addSingleMissing : undefined}
             onAddToPantry={d.userId ? d.addSingleToPantry : undefined}
+            addingToPantry={d.addingToPantry}
+            onAddAllToPantry={
+              d.userId ? d.addAllToPantry : () => navigation.navigate("SignIn")
+            }
           />
           <RecipeStepsSection recipeId={recipe.id} steps={recipe.steps} />
           <RecipeDetailFooter recipeId={recipe.id} source={recipe.source} />

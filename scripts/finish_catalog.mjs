@@ -4,7 +4,7 @@
 //
 //   node scripts/finish_catalog.mjs           # dry run: prints the SQL, writes nothing
 //   node scripts/finish_catalog.mjs --apply   # owner-approved write to v2
-//   ... --groups                              # only the pantry groups
+//   ... --groups                              # only the pantry groups and spices
 //
 // scripts/data/nutrition_estimates.json holds USDA SR Legacy values per 100 g (scaled to
 // the edible share where "note" says so) and grams per unit. The unit weights and the
@@ -39,7 +39,16 @@ const json = (x) => `${str(JSON.stringify(x))}::jsonb`;
 const GROUPS_SQL = [['self_prepared', SELF_PREPARED], ['spices', SPICES], ['vegetables', VEGETABLES]]
   .map(([group, names]) => `update public.ingredients set pantry_group = '${group}'
 where name in (${list(names)}) and pantry_group <> '${group}';
-`).join('');
+`).join('') + `
+-- A spice in someone's pantry is there or out: old amounts become one row without an amount.
+insert into public.user_pantry (user_id, ingredient_id)
+select distinct p.user_id, p.ingredient_id
+from public.user_pantry p join public.ingredients i on i.id = p.ingredient_id
+where i.pantry_group = 'spices' and p.quantity is not null
+on conflict do nothing;
+delete from public.user_pantry p using public.ingredients i
+where i.id = p.ingredient_id and i.pantry_group = 'spices' and p.quantity is not null;
+`;
 
 export function buildSql() {
   const data = JSON.parse(readFileSync(new URL('./data/nutrition_estimates.json', import.meta.url), 'utf8'));
@@ -118,7 +127,7 @@ commit;
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
-  const sql = process.argv.includes('--groups') ? GROUPS_SQL : buildSql();
+  const sql = process.argv.includes('--groups') ? `begin;\n${GROUPS_SQL}commit;\n` : buildSql();
   if (!process.argv.includes('--apply')) {
     process.stdout.write(sql);
   } else {

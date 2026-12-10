@@ -15,20 +15,17 @@ import {
   availableUnitsFor,
   foldVi,
   type CatalogIngredient,
+  type PantryEntryInput,
 } from "./pantryApi";
 
 interface PantryAddModalProps {
   visible: boolean;
   catalog: CatalogIngredient[];
   onClose: () => void;
-  onAddItem: (input: {
-    ingredientId: string;
-    quantity: number;
-    unit: string;
-  }) => Promise<boolean>;
+  onAddItem: (input: PantryEntryInput) => Promise<boolean>;
 }
 
-/** Bottom sheet modal for adding a catalog ingredient with quantity and standard unit to the pantry. */
+/** Bottom sheet modal for adding a catalog ingredient to the pantry, with quantity and standard unit (spices need none). */
 export function PantryAddModal({
   visible,
   catalog,
@@ -60,6 +57,8 @@ export function PantryAddModal({
     [selectedIng],
   );
 
+  const isSpice = selectedIng?.pantryGroup === "spices";
+
   const pickIngredient = (ing: CatalogIngredient) => {
     setSelectedIng(ing);
     setIngQuery(ing.name);
@@ -80,11 +79,11 @@ export function PantryAddModal({
       return;
     }
     const parsedQty = Number(qtyText.trim().replace(",", "."));
-    if (!Number.isFinite(parsedQty) || parsedQty <= 0) {
+    if (!isSpice && (!Number.isFinite(parsedQty) || parsedQty <= 0)) {
       setFormError("Số lượng phải là số lớn hơn 0.");
       return;
     }
-    if (!selectedUnit) {
+    if (!isSpice && !selectedUnit) {
       setFormError("Vui lòng chọn đơn vị chuẩn.");
       return;
     }
@@ -92,8 +91,8 @@ export function PantryAddModal({
     setSaving(true);
     const ok = await onAddItem({
       ingredientId: selectedIng.id,
-      quantity: parsedQty,
-      unit: selectedUnit,
+      quantity: isSpice ? null : parsedQty,
+      unit: isSpice ? null : selectedUnit,
     });
     setSaving(false);
     if (ok) {
@@ -160,7 +159,11 @@ export function PantryAddModal({
           </View>
         ) : null}
 
-        {selectedIng ? (
+        {isSpice ? (
+          <AppText variant="caption" tone="muted">
+            Gia vị chỉ cần có sẵn, không cần số lượng.
+          </AppText>
+        ) : selectedIng ? (
           <>
             <TextField
               label="Số lượng trong tủ"

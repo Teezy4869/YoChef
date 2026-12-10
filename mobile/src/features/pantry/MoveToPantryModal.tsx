@@ -19,21 +19,28 @@ import {
   fetchCatalogIngredients,
   foldVi,
   type CatalogIngredient,
+  type PantryEntryInput,
 } from "./pantryApi";
 
 type DraftRow = {
   shoppingItemId: string;
   label: string;
   ingredient: CatalogIngredient | null;
+  /** A recipe's "vừa ăn" line: there is no amount to ask for. */
+  toTaste: boolean;
   qtyText: string;
   unit: string;
   query: string;
 };
 
+/** Spices and "vừa ăn" lines go into the pantry without an amount. */
+const hasNoAmount = (d: DraftRow) =>
+  d.toTaste || d.ingredient?.pantryGroup === "spices";
+
 /**
  * Confirms moving checked shopping items into the user's pantry.
  * Ensures every moved item is linked to a canonical catalog ingredient,
- * has positive quantity, and uses a standard unit.
+ * and has a positive quantity in a standard unit unless it needs no amount.
  */
 export function MoveToPantryModal({
   visible,
@@ -75,6 +82,7 @@ export function MoveToPantryModal({
               shoppingItemId: item.id,
               label: item.label,
               ingredient: matched,
+              toTaste: item.ingredientId !== null && item.quantity === null,
               qtyText:
                 item.quantity !== null
                   ? String(item.quantity).replace(".", ",")
@@ -101,6 +109,7 @@ export function MoveToPantryModal({
                   pantryGroup: "dry_other",
                 }
               : null,
+            toTaste: item.ingredientId !== null && item.quantity === null,
             qtyText:
               item.quantity !== null
                 ? String(item.quantity).replace(".", ",")
@@ -128,14 +137,18 @@ export function MoveToPantryModal({
 
   const confirm = async () => {
     if (drafts.length === 0) return;
-    const entries: { ingredientId: string; quantity: number; unit: string }[] =
-      [];
+    const entries: PantryEntryInput[] = [];
     const shoppingIds: string[] = [];
 
     for (const d of drafts) {
       if (!d.ingredient) {
         setError(`Vui lòng chọn nguyên liệu chuẩn cho "${d.label}".`);
         return;
+      }
+      if (hasNoAmount(d)) {
+        entries.push({ ingredientId: d.ingredient.id, quantity: null, unit: null });
+        shoppingIds.push(d.shoppingItemId);
+        continue;
       }
       const q = Number(d.qtyText.trim().replace(",", "."));
       if (!Number.isFinite(q) || q <= 0) {
@@ -247,6 +260,10 @@ export function MoveToPantryModal({
                     </Pressable>
                   ))}
                 </View>
+              ) : hasNoAmount(d) ? (
+                <AppText variant="caption" tone="muted">
+                  Có sẵn, không cần số lượng
+                </AppText>
               ) : (
                 <>
                   <TextField

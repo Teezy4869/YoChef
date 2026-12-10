@@ -28,6 +28,10 @@ describe('finish_catalog data script', () => {
     await recipe('900-thuong', 20);
     await recipe('901-ran-ngap-dau', 200);
     await recipe('079-thit-cho-hap', 20);
+    await admin(db, `insert into auth.users (email) values ('cook@example.test')`);
+    await admin(db, `insert into public.user_pantry (user_id, ingredient_id, quantity, unit)
+      select u.id, i.id, 5, x.unit from auth.users u, public.ingredients i,
+        (values ('mo-nuoc', 'g'), ('mo-nuoc', 'thìa canh'), ('thit-lon-nac', 'kg')) x (slug, unit) where i.slug = x.slug`);
     await db.exec(buildSql());
     await db.exec(buildSql()); // safe to run again
   });
@@ -39,6 +43,11 @@ describe('finish_catalog data script', () => {
     assert.deepEqual(pub.rows, [{ slug: '900-thuong', k: '138.0' }]);
     const [{ status }] = await admin(db, `select status from public.recipes where slug = '079-thit-cho-hap'`);
     assert.equal(status, 'archived');
+  });
+
+  it('leaves one row without an amount per spice in a pantry, and nothing else changed', async () => {
+    const rows = await admin(db, `select i.slug, p.quantity::float as q, p.unit from public.user_pantry p join public.ingredients i on i.id = p.ingredient_id order by i.slug`);
+    assert.deepEqual(rows, [{ slug: 'mo-nuoc', q: null, unit: null }, { slug: 'thit-lon-nac', q: 5, unit: 'kg' }]);
   });
 
   it("keeps the editor's own mapping and sorts the pantry groups", async () => {

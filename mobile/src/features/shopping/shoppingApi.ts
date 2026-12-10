@@ -150,26 +150,29 @@ export function itemsFromLines(
       i.preparationNote,
       i.quantityNote,
       i.basis === "to_taste" ? "vừa ăn" : null,
-      i.basis === "editor_estimate" ? "lượng ước tính" : null,
+      i.basis === "editor_estimate" && !i.isSpice ? "lượng ước tính" : null,
       i.isOptional ? "tùy chọn" : null,
     ]);
     return {
       ingredient_id: i.ingredientId,
       label: i.name.slice(0, LABEL_MAX),
-      quantity: shownQuantity(i.quantity, i.basis, defaultServings, servings),
-      unit: i.unit,
+      // Nobody buys "2 thìa" of fish sauce: a spice is just on the list, once.
+      quantity: i.isSpice
+        ? null
+        : shownQuantity(i.quantity, i.basis, defaultServings, servings),
+      unit: i.isSpice ? null : i.unit,
       note: note ? note.slice(0, NOTE_MAX) : null,
     };
   });
 }
 
-/** The recipe's ingredients except spices, at `servings`, rounded exactly as the recipe page shows them. */
+/** The recipe's ingredients except what the user prepares anyway, at `servings`, rounded exactly as the recipe page shows them. */
 export function itemsFromRecipe(
   recipe: RecipeDetail,
   servings: number,
 ): NewItem[] {
   return itemsFromLines(
-    recipe.ingredients.filter((i) => !i.isSpice),
+    recipe.ingredients.filter((i) => !i.isSelfPrepared),
     recipe.defaultServings,
     servings,
   );

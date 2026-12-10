@@ -40,6 +40,8 @@ type Props = {
   onResetServings: () => void;
   onAddMissing?: (line: IngredientLine) => void;
   onAddToPantry?: (item: IngredientAvailability) => void;
+  addingToPantry: boolean;
+  onAddAllToPantry: () => void;
 };
 
 /** Servings stepper, ingredient list with collapse toggle, and shopping action for RecipeDetailScreen. */
@@ -56,6 +58,8 @@ export function RecipeIngredientsSection({
   onResetServings,
   onAddMissing,
   onAddToPantry,
+  addingToPantry,
+  onAddAllToPantry,
 }: Props) {
   const [expanded, setExpanded] = useState(false);
 
@@ -180,6 +184,15 @@ export function RecipeIngredientsSection({
         <Banner tone={shopNotice.tone} message={shopNotice.text} />
       ) : null}
 
+      {recipe.ingredients.length > 0 ? (
+        <Button
+          title={`Thêm vào tủ lạnh (${servings} người)`}
+          icon="snow-outline"
+          variant="secondary"
+          loading={addingToPantry}
+          onPress={onAddAllToPantry}
+        />
+      ) : null}
       <AddToShoppingButton recipe={recipe} servings={servings} />
     </View>
   );

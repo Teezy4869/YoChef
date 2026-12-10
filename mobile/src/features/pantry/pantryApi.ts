@@ -2,7 +2,7 @@
 // Strictly uses canonical catalog ingredients (ingredients table) and unit rules
 // aligned with public.convert_pantry_qty in 20261124155148_user_pantry.sql.
 import { asDifficulty } from "@/features/recipes/recipeApi";
-import { shownQuantity } from "@/features/recipes/servings";
+import { formatQuantity, shownQuantity } from "@/features/recipes/servings";
 import { asNumber, asText, fail, one } from "@/lib/supabaseMappers";
 import type {
   IngredientLine,
@@ -17,13 +17,15 @@ export type PantryGroup =
   | "meat_seafood"
   | "vegetables"
   | "spices"
-  | "dry_other";
+  | "dry_other"
+  | "self_prepared";
 
 export const PANTRY_GROUP_ORDER: PantryGroup[] = [
   "meat_seafood",
   "vegetables",
   "spices",
   "dry_other",
+  "self_prepared",
 ];
 
 export const PANTRY_GROUP_LABEL: Record<PantryGroup, string> = {
@@ -31,6 +33,7 @@ export const PANTRY_GROUP_LABEL: Record<PantryGroup, string> = {
   vegetables: "Rau củ quả",
   spices: "Gia vị & Nước chấm",
   dry_other: "Đồ khô & Khác",
+  self_prepared: "Tự chuẩn bị",
 };
 
 export const FALLBACK_COMMON_UNITS = [
@@ -58,11 +61,21 @@ export type PantryItem = {
   ingredientId: string;
   name: string;
   commonUnits: string[];
-  quantity: number;
-  unit: string;
+  /** Both null: the user has it, whatever the amount. Always so for spices. */
+  quantity: number | null;
+  unit: string | null;
   group: PantryGroup;
   updatedAt: string;
 };
+
+export type MeasuredPantryItem = PantryItem & { quantity: number; unit: string };
+
+const isMeasured = (p: PantryItem): p is MeasuredPantryItem =>
+  p.quantity !== null && p.unit !== null;
+
+/** "500 g", or "Có sẵn" for stock without an amount. */
+export const stockText = (p: PantryItem): string =>
+  isMeasured(p) ? `${formatQuantity(p.quantity, true)} ${p.unit}` : "Có sẵn";
 
 export type PantryMatchRecipe = {
   recipe: RecipeSummary;
@@ -78,15 +91,14 @@ export type IngredientAvailabilityStatus =
   | "unverified"
   | "missing"
   | "optional"
-  /** "Vừa ăn" and not in the pantry: nothing to measure, so never counted as missing. */
-  | "to_taste"
-  | "spice";
+  | "self_prepared";
 
 export type IngredientAvailability = {
   line: IngredientLine;
   status: IngredientAvailabilityStatus;
   neededQty: number | null;
-  pantryItem: PantryItem | null;
+  /** Null when the stock has no amount, even if "available". */
+  pantryItem: MeasuredPantryItem | null;
 };
 
 export function foldVi(text: string): string {
@@ -161,9 +173,10 @@ function toPantryItem(r: Record<string, unknown>): PantryItem | null {
   const ing = one(r.ingredient);
   const ingId = asText(r.ingredient_id) ?? asText(ing?.id);
   const name = asText(ing?.name);
-  const qty = asNumber(r.quantity);
-  const unit = asText(r.unit);
-  if (!ingId || !name || qty === null || qty <= 0 || !unit) return null;
+  if (!ingId || !name) return null;
+  const group = asPantryGroup(ing?.pantry_group);
+  const qty = group === "spices" ? null : asNumber(r.quantity);
+  const unit = qty === null ? null : asText(r.unit);
   const rawUnits = Array.isArray(ing?.common_units)
     ? (ing.common_units as unknown[]).map(String)
     : [];
@@ -174,7 +187,7 @@ function toPantryItem(r: Record<string, unknown>): PantryItem | null {
     commonUnits: rawUnits,
     quantity: qty,
     unit,
-    group: asPantryGroup(ing?.pantry_group),
+    group,
     updatedAt: String(r.updated_at ?? r.created_at ?? ""),
   };
 }
@@ -211,8 +224,9 @@ export async function fetchPantry(
 
 export type PantryEntryInput = {
   ingredientId: string;
-  quantity: number;
-  unit: string;
+  /** Null together with unit: the user has it, whatever the amount. */
+  quantity: number | null;
+  unit: string | null;
 };
 
 export async function addOrMergePantryItems(
@@ -224,7 +238,7 @@ export async function addOrMergePantryItems(
   const payload = items.map((i) => ({
     ingredient_id: i.ingredientId,
     quantity: i.quantity,
-    unit: i.unit.trim(),
+    unit: i.unit?.trim() ?? null,
   }));
   const { error } = await client.rpc("add_or_merge_pantry_items", {
     p_items: payload,
@@ -318,17 +332,19 @@ export async function matchRecipesFromPantry(
   return { items, total };
 }
 
-/** Compares recipe ingredients (scaled to `servings`) against the user's pantry. */
-/** What the pantry still needs to cover this line; null when there is no amount to add ("vừa ăn"). */
+/** What the pantry still needs to cover this line; null when it needs nothing. */
 export function pantryTopUp({
   line,
   status,
   neededQty,
   pantryItem,
 }: IngredientAvailability): PantryEntryInput | null {
-  if (!["missing", "insufficient", "unverified"].includes(status)) return null;
-  if (!line.ingredientId || !line.unit || neededQty === null) return null;
+  if (status === "available" || status === "self_prepared") return null;
+  if (!line.ingredientId) return null;
   const ingredientId = line.ingredientId;
+  if (line.isSpice || neededQty === null)
+    return { ingredientId, quantity: null, unit: null };
+  if (!line.unit) return null;
   const needed = pantryItem
     ? convertPantryQty(neededQty, line.unit, pantryItem.unit)
     : null;
@@ -343,14 +359,16 @@ export function pantryTopUp({
 }
 
 /**
- * The stock a recipe line draws from. An ingredient has one row per unit ("2 củ"
- * and "100 g"): the row that converts to the line's unit, else any row.
+ * The measured stock a recipe line draws from. An ingredient has one row per unit
+ * ("2 củ" and "100 g"): the row that converts to the line's unit, else any of them.
  */
 export function stockForLine(
   pantry: PantryItem[],
   line: IngredientLine,
-): PantryItem | null {
-  const rows = pantry.filter((p) => p.ingredientId === line.ingredientId);
+): MeasuredPantryItem | null {
+  const rows = pantry
+    .filter((p) => p.ingredientId === line.ingredientId)
+    .filter(isMeasured);
   return (
     rows.find((p) => convertPantryQty(1, line.unit, p.unit) !== null) ??
     rows[0] ??
@@ -358,6 +376,7 @@ export function stockForLine(
   );
 }
 
+/** Compares recipe ingredients (scaled to `servings`) against the user's pantry. */
 export function checkRecipeAvailability(
   recipe: RecipeDetail,
   servings: number,
@@ -375,23 +394,19 @@ export function checkRecipeAvailability(
     );
     const pantryItem = stockForLine(pantry, line);
 
-    if (line.isSpice) return { line, status: "spice", neededQty, pantryItem };
+    if (line.isSelfPrepared)
+      return { line, status: "self_prepared", neededQty, pantryItem: null };
 
-    if (!pantryItem) {
-      return {
-        line,
-        status: line.isOptional
-          ? "optional"
-          : neededQty === null
-            ? "to_taste"
-            : "missing",
-        neededQty,
-        pantryItem: null,
-      };
+    // Spices and "vừa ăn" have no amount to compare: having some is enough.
+    if (line.isSpice || neededQty === null) {
+      const has = pantry.some((p) => p.ingredientId === line.ingredientId);
+      const status = has ? "available" : line.isOptional ? "optional" : "missing";
+      return { line, status, neededQty, pantryItem };
     }
 
-    if (neededQty === null) {
-      return { line, status: "available", neededQty: null, pantryItem };
+    if (!pantryItem) {
+      const status = line.isOptional ? "optional" : "missing";
+      return { line, status, neededQty, pantryItem: null };
     }
 
     const neededInPantry = convertPantryQty(

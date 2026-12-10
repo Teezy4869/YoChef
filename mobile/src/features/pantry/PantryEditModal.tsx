@@ -35,12 +35,14 @@ export function PantryEditModal({
   onSave,
   onDelete,
 }: PantryEditModalProps) {
-  const [qtyText, setQtyText] = useState(toInputText(item.quantity));
+  const [qtyText, setQtyText] = useState(
+    item.quantity === null ? "" : toInputText(item.quantity),
+  );
   const units = useMemo(
     () =>
       Array.from(
         new Set([
-          item.unit,
+          ...(item.unit ? [item.unit] : []),
           ...availableUnitsFor(item.commonUnits),
           ...standardChoicesFor(item.unit),
           // A verified grams-per-unit factor makes grams a meaningful choice.
@@ -49,7 +51,7 @@ export function PantryEditModal({
       ),
     [item.commonUnits, item.unit, factors],
   );
-  const [unit, setUnit] = useState(item.unit);
+  const [unit, setUnit] = useState(item.unit ?? "");
   const [conversionNote, setConversionNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -102,12 +104,14 @@ export function PantryEditModal({
       testID="pantry-edit-modal"
       footer={
         <View style={styles.modalActions}>
-          <Button
-            title="Lưu thay đổi"
-            icon="checkmark"
-            onPress={handleSave}
-            loading={busy}
-          />
+          {item.quantity !== null ? (
+            <Button
+              title="Lưu thay đổi"
+              icon="checkmark"
+              onPress={handleSave}
+              loading={busy}
+            />
+          ) : null}
           <Button
             title="Xóa khỏi tủ lạnh"
             icon="trash-outline"
@@ -125,25 +129,33 @@ export function PantryEditModal({
       }
     >
       <View style={styles.modalBody}>
-        <TextField
-          label="Số lượng hiện có"
-          value={qtyText}
-          onChangeText={setQtyText}
-          keyboardType="decimal-pad"
-        />
-        <View style={styles.unitBlock}>
-          <AppText variant="label">Đơn vị chuẩn</AppText>
-          <View style={styles.chipWrap}>
-            {units.map((u) => (
-              <Chip
-                key={u}
-                label={u}
-                selected={unit === u}
-                onPress={() => changeUnit(u)}
-              />
-            ))}
-          </View>
-        </View>
+        {item.quantity === null ? (
+          <AppText tone="muted">
+            Có sẵn, không ghi số lượng. Khi dùng hết, hãy xóa khỏi tủ lạnh.
+          </AppText>
+        ) : (
+          <>
+            <TextField
+              label="Số lượng hiện có"
+              value={qtyText}
+              onChangeText={setQtyText}
+              keyboardType="decimal-pad"
+            />
+            <View style={styles.unitBlock}>
+              <AppText variant="label">Đơn vị chuẩn</AppText>
+              <View style={styles.chipWrap}>
+                {units.map((u) => (
+                  <Chip
+                    key={u}
+                    label={u}
+                    selected={unit === u}
+                    onPress={() => changeUnit(u)}
+                  />
+                ))}
+              </View>
+            </View>
+          </>
+        )}
         {conversionNote ? (
           <Banner
             tone="info"

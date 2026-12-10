@@ -224,6 +224,14 @@ export function createFakeSupabase(initial: Session | null = null) {
         const ingId = String(it.ingredient_id ?? '');
         const qty = Number(it.quantity);
         const unit = String(it.unit ?? '').trim();
+        if (ingId && it.quantity == null && !unit) {
+          // 20261210082949: no amount and no unit is "có sẵn", kept once.
+          if (!pantryRows.some((r) => r.user_id === uid && r.ingredient_id === ingId && r.unit === null)) {
+            const now = new Date().toISOString();
+            pantryRows.push({ id: `user_pantry-${++seq}`, user_id: uid, ingredient_id: ingId, quantity: null, unit: null, created_at: now, updated_at: now });
+          }
+          continue;
+        }
         if (!ingId || !(qty > 0) || !unit) return { data: null, error: { message: 'invalid item', code: '22023' } };
         // Like the database (20261210040941): one row per unit that does not convert.
         const existing = pantryRows.find(
@@ -288,7 +296,7 @@ export function createFakeSupabase(initial: Session | null = null) {
       const matched = catalog.recipes
         .map((r) => {
           const det = catalog.details[String(r.slug)] as { recipe_ingredients?: { is_optional?: boolean; quantity_basis?: string; ingredient?: { id?: string; pantry_group?: string } }[] } | undefined;
-          const ings = (det?.recipe_ingredients ?? []).filter((i) => i.ingredient?.pantry_group !== 'spices' && i.quantity_basis !== 'to_taste');
+          const ings = (det?.recipe_ingredients ?? []).filter((i) => i.ingredient?.pantry_group !== 'self_prepared');
           const req = [...new Set(ings.filter((i) => !i.is_optional).map((i) => i.ingredient?.id).filter(Boolean))];
           const pool = req.length > 0 ? req : [...new Set(ings.map((i) => i.ingredient?.id).filter(Boolean))];
           const hits = pool.filter((id) => owned.has(id));
