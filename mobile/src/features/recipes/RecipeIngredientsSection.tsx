@@ -34,6 +34,7 @@ type Props = {
   canScale: boolean;
   availability?: IngredientAvailability[];
   shopNotice: ShopNotice | null;
+  addedToShopping?: ReadonlySet<number>;
   onDecrementServings: () => void;
   onIncrementServings: () => void;
   onResetServings: () => void;
@@ -49,6 +50,7 @@ export function RecipeIngredientsSection({
   canScale,
   availability,
   shopNotice,
+  addedToShopping,
   onDecrementServings,
   onIncrementServings,
   onResetServings,
@@ -140,6 +142,7 @@ export function RecipeIngredientsSection({
         defaultServings={base}
         servings={servings}
         availability={availability}
+        addedToShopping={addedToShopping}
         onAddMissing={onAddMissing}
         onAddToPantry={onAddToPantry}
       />

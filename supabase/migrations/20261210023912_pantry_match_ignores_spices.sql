@@ -1,5 +1,6 @@
--- Spices (ingredients.pantry_group = 'spices') are assumed to be at home: pantry
--- matching no longer counts them as required, matched or missing. Finding or
+-- Spices (ingredients.pantry_group = 'spices') are assumed to be at home and "to
+-- taste" lines have no amount to miss: pantry matching no longer counts either as
+-- required, matched or missing. Finding or
 -- excluding a recipe by a spice is unchanged.
 --
 -- Both functions are the previous definitions (20261124155148, 20261203151809)
@@ -45,6 +46,7 @@ as $$
       count(distinct ri.ingredient_id) filter (where mp.ingredient_id is not null)::int as all_hit
     from public.recipe_ingredients ri
     join public.ingredients i on i.id = ri.ingredient_id and i.pantry_group <> 'spices'
+      and ri.quantity_basis <> 'to_taste'
     left join my_pantry mp on mp.ingredient_id = ri.ingredient_id
     group by ri.recipe_id
   ),
@@ -183,6 +185,7 @@ begin
       count(distinct ri.ingredient_id) filter (where ri.ingredient_id = any(v_pantry_ids))::int as all_hit
     from public.recipe_ingredients ri
     join public.ingredients i on i.id = ri.ingredient_id and i.pantry_group <> 'spices'
+      and ri.quantity_basis <> 'to_taste'
     where v_pantry_mode is not null
     group by ri.recipe_id
   ),

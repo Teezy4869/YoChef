@@ -87,15 +87,26 @@ describe('shopping list', () => {
     expect(within(list).getByRole('checkbox', { name: 'Tiêu' })).toBeTruthy(); // to taste: no number
   });
 
-  it('appends a second export to the same list without merging rows', async () => {
+  it('appends an export at other servings without merging rows, but not the same export twice', async () => {
     const fake = setup();
     await openRecipe();
     fireEvent.press(screen.getByRole('button', { name: 'Thêm vào đi chợ (4 người)' }));
     await screen.findByText('Đã thêm 4 món vào danh sách đi chợ.');
     fireEvent.press(screen.getByRole('button', { name: 'Thêm vào đi chợ (4 người)' }));
-    await waitFor(() => expect(items(fake)).toHaveLength(8));
+    await screen.findByText('Các món này đã có trong danh sách đi chợ.');
+    expect(items(fake)).toHaveLength(4);
+
+    // At 5 people three amounts differ; the "vừa ăn" line is already on the list.
+    fireEvent.press(screen.getByRole('button', { name: 'Tăng khẩu phần' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Thêm vào đi chợ (5 người)' }));
+    await waitFor(() => expect(items(fake)).toHaveLength(7));
     expect(fake.tables.shopping_lists).toHaveLength(1);
-    expect(items(fake).map((i) => i.sort_order)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    expect(items(fake).map((i) => i.sort_order)).toEqual([0, 1, 2, 3, 4, 5, 6]);
+
+    // Once bought, it can be needed again.
+    for (const i of items(fake)) i.is_checked = true;
+    fireEvent.press(screen.getByRole('button', { name: 'Thêm vào đi chợ (5 người)' }));
+    await waitFor(() => expect(items(fake)).toHaveLength(11));
   });
 
   it('does not leave an empty list behind when saving the rows fails', async () => {

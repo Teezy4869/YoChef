@@ -52,9 +52,11 @@ export function AddToShoppingButton({
       setMessage({
         tone: "success",
         text:
-          `Đã thêm ${added.length} món vào danh sách đi chợ.` +
+          (added.length > 0
+            ? `Đã thêm ${added.length} món vào danh sách đi chợ.`
+            : "Các món này đã có trong danh sách đi chợ.") +
           (recipe.ingredients.some((i) => i.isSpice)
-            ? " Gia vị bạn tự chuẩn bị nhé."
+            ? " Không gồm món ghi “Tự chuẩn bị”."
             : ""),
       });
     } catch (e) {

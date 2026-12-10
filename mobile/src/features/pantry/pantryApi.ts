@@ -78,6 +78,8 @@ export type IngredientAvailabilityStatus =
   | "unverified"
   | "missing"
   | "optional"
+  /** "Vừa ăn" and not in the pantry: nothing to measure, so never counted as missing. */
+  | "to_taste"
   | "spice";
 
 export type IngredientAvailability = {
@@ -378,7 +380,11 @@ export function checkRecipeAvailability(
     if (!pantryItem) {
       return {
         line,
-        status: line.isOptional ? "optional" : "missing",
+        status: line.isOptional
+          ? "optional"
+          : neededQty === null
+            ? "to_taste"
+            : "missing",
         neededQty,
         pantryItem: null,
       };

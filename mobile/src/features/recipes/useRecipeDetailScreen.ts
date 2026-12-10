@@ -49,6 +49,24 @@ export function useRecipeDetailScreen(
   const [servings, setServings] = useState(base ?? MIN_SERVINGS);
   const [shopNotice, setShopNotice] = useState<ShopNotice | null>(null);
   const [showMissingModal, setShowMissingModal] = useState(false);
+  // Lines sent to the shopping list, at the servings they were sent for.
+  const [sent, setSent] = useState<{ servings: number; lines: Set<number> }>({
+    servings: 0,
+    lines: new Set(),
+  });
+  const addedToShopping = sent.servings === servings ? sent.lines : undefined;
+  const markSent = useCallback(
+    (lines: IngredientLine[], on: boolean) =>
+      setSent((s) => {
+        const next = new Set(s.servings === servings ? s.lines : []);
+        for (const l of lines) {
+          if (on) next.add(l.sortOrder);
+          else next.delete(l.sortOrder);
+        }
+        return { servings, lines: next };
+      }),
+    [servings],
+  );
   const [addingMissing, setAddingMissing] = useState(false);
   const [addingToPantry, setAddingToPantry] = useState(false);
 
@@ -78,21 +96,32 @@ export function useRecipeDetailScreen(
     async (line: IngredientLine) => {
       if (!userId) return;
       setShopNotice(null);
+      markSent([line], true); // before the request: a second tap must not add it again
       try {
-        await addIngredientLines(supabase, userId, [line], base, servings);
+        const added = await addIngredientLines(
+          supabase,
+          userId,
+          [line],
+          base,
+          servings,
+        );
         triggerHaptic("success");
         setShopNotice({
           tone: "success",
-          text: `Đã thêm "${line.name}" vào danh sách đi chợ.`,
+          text:
+            added.length > 0
+              ? `Đã thêm "${line.name}" vào danh sách đi chợ.`
+              : `"${line.name}" đã có trong danh sách đi chợ.`,
         });
       } catch (e) {
+        markSent([line], false);
         setShopNotice({
           tone: "error",
           text: e instanceof Error ? e.message : "Không thêm được vào đi chợ.",
         });
       }
     },
-    [supabase, userId, base, servings],
+    [supabase, userId, base, servings, markSent],
   );
 
   const addAllMissingAndClose = useCallback(async () => {
@@ -100,12 +129,22 @@ export function useRecipeDetailScreen(
     setAddingMissing(true);
     try {
       const lines = availability.missingOrInsufficient.map((m) => m.line);
-      await addIngredientLines(supabase, userId, lines, base, servings);
+      const added = await addIngredientLines(
+        supabase,
+        userId,
+        lines,
+        base,
+        servings,
+      );
       triggerHaptic("success");
+      markSent(lines, true);
       setShowMissingModal(false);
       setShopNotice({
         tone: "success",
-        text: `Đã thêm ${lines.length} nguyên liệu còn thiếu vào danh sách đi chợ.`,
+        text:
+          added.length > 0
+            ? `Đã thêm ${added.length} nguyên liệu còn thiếu vào danh sách đi chợ.`
+            : "Các nguyên liệu còn thiếu đã có trong danh sách đi chợ.",
       });
     } catch (e) {
       setShopNotice({
@@ -116,7 +155,7 @@ export function useRecipeDetailScreen(
     } finally {
       setAddingMissing(false);
     }
-  }, [supabase, userId, availability, base, servings]);
+  }, [supabase, userId, availability, base, servings, markSent]);
 
   // The stock each ingredient was last topped up from: until the pantry reloads, a
   // second tap would add the same shortfall again.
@@ -189,6 +228,7 @@ export function useRecipeDetailScreen(
     base,
     canScale: base !== null,
     shopNotice,
+    addedToShopping,
     showMissingModal,
     setShowMissingModal,
     addingMissing,

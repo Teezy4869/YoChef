@@ -267,15 +267,28 @@ describe('adding to the pantry from a recipe', () => {
     expect(unit).toBe('kg');
   });
 
-  it('offers no pantry button for a "vừa ăn" line, only the shopping list', async () => {
-    await open([{ ingredient_id: ING_BEEF, quantity: 500, unit: 'g' }], withToTasteEgg);
-    expect(await screen.findByRole('button', { name: 'Thêm Trứng gà vào đi chợ' })).toBeTruthy();
+  it('never counts a "vừa ăn" line as missing, but offers the shopping list, once', async () => {
+    const fake = await open([{ ingredient_id: ING_BEEF, quantity: 500, unit: 'g' }], withToTasteEgg);
+    const add = await screen.findByRole('button', { name: 'Thêm Trứng gà vào đi chợ' });
+    expect(screen.queryByText('Thiếu')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Thêm Trứng gà vào tủ lạnh' })).toBeNull();
-    // Nothing else is missing, so the warning has nothing to add either.
+    fireEvent.press(add);
+    fireEvent.press(add);
+    expect(await screen.findByText('Đã thêm "Trứng gà" vào danh sách đi chợ.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Thêm Trứng gà vào đi chợ, đã thêm' })).toBeDisabled();
+    expect(fake.tables.shopping_list_items).toHaveLength(1);
     fireEvent.press(screen.getByRole('button', { name: 'Bắt đầu nấu' }));
-    const modal = await screen.findByTestId('missing-ingredients-modal');
-    expect(within(modal).getByText('• Trứng gà (vừa ăn, không thêm được vào tủ)')).toBeTruthy();
-    expect(within(modal).queryByTestId('add-missing-pantry-btn')).toBeNull();
+    await screen.findByTestId('cooking-mode');
+  });
+
+  it('says so when the ingredient is already on the shopping list', async () => {
+    const fake = await open([{ ingredient_id: ING_BEEF, quantity: 500, unit: 'g' }]);
+    fireEvent.press(await screen.findByRole('button', { name: 'Thêm vào đi chợ (2 người)' }));
+    await screen.findByText(/^Đã thêm \d món/);
+    const before = fake.tables.shopping_list_items.length;
+    fireEvent.press(screen.getByRole('button', { name: 'Thêm Trứng gà vào đi chợ' }));
+    expect(await screen.findByText('"Trứng gà" đã có trong danh sách đi chợ.')).toBeTruthy();
+    expect(fake.tables.shopping_list_items).toHaveLength(before);
   });
 
   it('adds everything missing from the warning, then starts cooking', async () => {
@@ -354,7 +367,7 @@ describe('spices in a recipe', () => {
       ],
     };
     fireEvent.press(await screen.findByRole('button', { name: /^Bò né\./ }));
-    await screen.findByText('Gia vị, tự chuẩn bị');
+    await screen.findByText('Tự chuẩn bị');
     return fake;
   };
 
@@ -365,15 +378,13 @@ describe('spices in a recipe', () => {
     await screen.findByTestId('cooking-mode');
   });
 
-  it('leaves spices out of the bulk export but lets the user add one', async () => {
+  it('leaves spices out of the shopping list', async () => {
     const fake = await openSpiced();
     const labels = () => (fake.tables.shopping_list_items ?? []).map((i) => i.label);
     fireEvent.press(screen.getByRole('button', { name: 'Thêm vào đi chợ (2 người)' }));
-    expect(await screen.findByText('Đã thêm 1 món vào danh sách đi chợ. Gia vị bạn tự chuẩn bị nhé.')).toBeTruthy();
+    expect(await screen.findByText('Đã thêm 1 món vào danh sách đi chợ. Không gồm món ghi “Tự chuẩn bị”.')).toBeTruthy();
     expect(labels()).toEqual(['Thịt bò']);
-    fireEvent.press(screen.getByRole('button', { name: 'Thêm Muối vào đi chợ' }));
-    expect(await screen.findByText('Đã thêm "Muối" vào danh sách đi chợ.')).toBeTruthy();
-    expect(labels()).toEqual(['Thịt bò', 'Muối']);
+    expect(screen.queryByRole('button', { name: 'Thêm Muối vào đi chợ' })).toBeNull();
   });
 });
 

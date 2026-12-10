@@ -18,6 +18,7 @@ export function IngredientRows({
   defaultServings,
   servings,
   availability,
+  addedToShopping,
   onAddMissing,
   onAddToPantry,
 }: {
@@ -25,6 +26,8 @@ export function IngredientRows({
   defaultServings: number | null;
   servings: number;
   availability?: IngredientAvailability[];
+  /** Lines (by sortOrder) already sent to the shopping list at these servings. */
+  addedToShopping?: ReadonlySet<number>;
   onAddMissing?: (line: IngredientLine) => void;
   onAddToPantry?: (item: IngredientAvailability) => void;
 }) {
@@ -114,17 +117,18 @@ export function IngredientRows({
                   </View>
                 ) : av.status === "spice" ? (
                   <AppText variant="caption" tone="muted">
-                    Gia vị, tự chuẩn bị
+                    Tự chuẩn bị
                   </AppText>
                 ) : null}
 
                 {(av.status === "missing" ||
                   av.status === "insufficient" ||
-                  av.status === "spice") &&
+                  av.status === "to_taste") &&
                 onAddMissing ? (
                   <AddChip
                     title="Đi chợ"
                     label={`Thêm ${i.name} vào đi chợ`}
+                    added={addedToShopping?.has(i.sortOrder)}
                     onPress={() => onAddMissing(i)}
                   />
                 ) : null}
@@ -147,25 +151,29 @@ export function IngredientRows({
 function AddChip({
   title,
   label,
+  added = false,
   onPress,
 }: {
   title: string;
   label: string;
+  added?: boolean;
   onPress: () => void;
 }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={added ? `${label}, đã thêm` : label}
+      accessibilityState={{ disabled: added }}
+      disabled={added}
       onPress={onPress}
       style={({ pressed }) => [
         styles.addBtn,
         pressed ? styles.addBtnPressed : null,
       ]}
     >
-      <AppIcon name="add" size={14} tone="primary" />
+      <AppIcon name={added ? "checkmark" : "add"} size={14} tone="primary" />
       <AppText variant="caption" tone="primary" style={styles.addBtnText}>
-        {title}
+        {added ? "Đã thêm" : title}
       </AppText>
     </Pressable>
   );

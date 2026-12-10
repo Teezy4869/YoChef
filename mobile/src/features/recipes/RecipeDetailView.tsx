@@ -55,6 +55,7 @@ export function RecipeDetailView({ recipe, imageUri, onCook }: Props) {
             onDecrementServings={d.decrementServings}
             onIncrementServings={d.incrementServings}
             onResetServings={d.resetServings}
+            addedToShopping={d.addedToShopping}
             onAddMissing={d.userId ? d.addSingleMissing : undefined}
             onAddToPantry={d.userId ? d.addSingleToPantry : undefined}
           />

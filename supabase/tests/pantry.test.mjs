@@ -209,6 +209,20 @@ describe('user_pantry', () => {
     ]);
   });
 
+  it('match_recipes_from_pantry never counts a "to taste" line as missing', async () => {
+    const setBasis = (q, u, basis) =>
+      admin(db, `update public.recipe_ingredients set quantity = $1, unit = $2, quantity_basis = $3 where recipe_id = $4 and ingredient_id = $5`, [q, u, basis, pubPartial, ingSalt]);
+    await setBasis(null, null, 'to_taste');
+    try {
+      const res = await as(db, 'authenticated', alice, `select missing_count from public.match_recipes_from_pantry(20, 0) where slug = '002-trung-chien'`);
+      assert.equal(res.rows[0].missing_count, 0);
+      const full = await as(db, 'authenticated', alice, `select slug from public.search_recipes_advanced(p_pantry_mode => 'full_only') where slug = '002-trung-chien'`);
+      assert.equal(full.rows.length, 1);
+    } finally {
+      await setBasis(5, 'g', 'book');
+    }
+  });
+
   it('match_recipes_from_pantry never counts spices, as matched or as missing', async () => {
     await admin(db, `update public.ingredients set pantry_group = 'spices' where id = $1`, [ingSalt]);
     try {

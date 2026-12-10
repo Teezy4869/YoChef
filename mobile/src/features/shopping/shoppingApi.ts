@@ -1,7 +1,8 @@
 // Shopping list (Phase 3.2, migration 20261114041322_phase3_shopping_lists).
 // One default list per user: the oldest one, created on first use. Exports from
 // a recipe append rows and never merge them (spec 12 §2): the same ingredient may
-// come with different units or notes.
+// come with different units or notes. A line still to buy in the same amount is the
+// same export tapped again, so it is not added twice.
 import { joinMeta } from "@/features/recipes/format";
 import { asNumber, asText, fail } from "@/lib/supabaseMappers";
 import { shownQuantity } from "@/features/recipes/servings";
@@ -174,13 +175,34 @@ export function itemsFromRecipe(
   );
 }
 
+/** Appends a recipe's lines except those already waiting to be bought, in the same amount. */
+async function appendRecipeItems(
+  client: YoChefClient,
+  userId: string,
+  items: NewItem[],
+): Promise<ShoppingItem[]> {
+  const listId = await findDefaultList(client, userId);
+  const key = (id: string | null, i: Pick<NewItem, "label" | "quantity" | "unit">) =>
+    JSON.stringify([id ?? i.label, i.quantity, i.unit]);
+  const waiting = new Set(
+    (listId ? await fetchItems(client, listId) : [])
+      .filter((i) => !i.isChecked)
+      .map((i) => key(i.ingredientId, i)),
+  );
+  return appendItems(
+    client,
+    userId,
+    items.filter((i) => !waiting.has(key(i.ingredient_id, i))),
+  );
+}
+
 export function addRecipe(
   client: YoChefClient,
   userId: string,
   recipe: RecipeDetail,
   servings: number,
 ) {
-  return appendItems(client, userId, itemsFromRecipe(recipe, servings));
+  return appendRecipeItems(client, userId, itemsFromRecipe(recipe, servings));
 }
 
 export function addIngredientLines(
@@ -190,7 +212,7 @@ export function addIngredientLines(
   defaultServings: number | null,
   servings: number,
 ) {
-  return appendItems(
+  return appendRecipeItems(
     client,
     userId,
     itemsFromLines(lines, defaultServings, servings),

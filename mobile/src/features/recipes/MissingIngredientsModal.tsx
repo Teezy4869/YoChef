@@ -6,7 +6,6 @@ import { Button } from "@/components/Button";
 import {
   pantryTopUp,
   type checkRecipeAvailability,
-  type IngredientAvailability,
 } from "@/features/pantry/pantryApi";
 import { spacing } from "@/theme/tokens";
 
@@ -20,11 +19,6 @@ type Props = {
   onAddAllMissing: () => void;
   onAddAllToPantry: () => void;
 };
-
-function missingNote(m: IngredientAvailability): string {
-  if (m.status === "insufficient") return " (chưa đủ lượng)";
-  return pantryTopUp(m) ? "" : " (vừa ăn, không thêm được vào tủ)";
-}
 
 /** Modal warning the user about missing pantry ingredients before starting CookingMode. */
 export function MissingIngredientsModal({
@@ -78,7 +72,7 @@ export function MissingIngredientsModal({
       <View style={styles.missingList}>
         {missing.map((m) => (
           <AppText key={m.line.sortOrder} variant="label">
-            {`• ${m.line.name}${missingNote(m)}`}
+            {`• ${m.line.name}${m.status === "insufficient" ? " (chưa đủ lượng)" : ""}`}
           </AppText>
         ))}
       </View>
