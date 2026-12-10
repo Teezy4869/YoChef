@@ -7,6 +7,7 @@ export const PANTRY_GROUPS = [
   'vegetables',
   'spices',
   'dry_other',
+  'self_prepared',
 ];
 
 export const GROUP_PREFIXES = {
@@ -43,6 +44,7 @@ export const GROUP_PREFIXES = {
     'sốt', 'xốt', 'nước sốt', 'nước xốt',
   ],
   dry_other: [],
+  self_prepared: [],
 };
 
 const PREFIX_INDEX = Object.entries(GROUP_PREFIXES)

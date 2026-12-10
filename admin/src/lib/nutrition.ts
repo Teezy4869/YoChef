@@ -26,12 +26,13 @@ export type CanonicalFood = {
   retrievedAt: string;
   nutrients: Record<string, number | null>;
 };
-export type PantryGroup = 'meat_seafood' | 'vegetables' | 'spices' | 'dry_other';
+export type PantryGroup = 'meat_seafood' | 'vegetables' | 'spices' | 'dry_other' | 'self_prepared';
 export const PANTRY_GROUPS: readonly [PantryGroup, string][] = [
   ['meat_seafood', 'Thịt, cá & Trứng'],
   ['vegetables', 'Rau củ quả'],
   ['spices', 'Gia vị & Nước chấm'],
   ['dry_other', 'Đồ khô & Khác'],
+  ['self_prepared', 'Tự chuẩn bị (không tính thiếu)'],
 ];
 const PANTRY_GROUP_SET = new Set<string>(PANTRY_GROUPS.map(([k]) => k));
 const asPantryGroup = (v: unknown): PantryGroup =>

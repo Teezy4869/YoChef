@@ -327,9 +327,9 @@ describe('search_recipes_advanced', () => {
     assert.equal(noPantry.rows[0].missing_count, null);
   });
 
-  it('never counts spices in pantry matching, but still finds and filters by them', async () => {
-    // 004 needs thit-lon (in Alice's pantry) and tom (not): as a spice, tom stops being missing.
-    await admin(db, `update public.ingredients set pantry_group = 'spices' where id = $1`, [ingIds.tom]);
+  it('never counts self-prepared ingredients in pantry matching, but still finds and filters by them', async () => {
+    // 004 needs thit-lon (in Alice's pantry) and tom (not): once self-prepared, tom stops being missing.
+    await admin(db, `update public.ingredients set pantry_group = 'self_prepared' where id = $1`, [ingIds.tom]);
     try {
       const fullOnly = await advSearch('authenticated', userAlice, { pantryMode: 'full_only' });
       assert.deepEqual(slugs(fullOnly).sort(), ['001-thit-kho', '003-dau-sot', '004-thit-nuong']);

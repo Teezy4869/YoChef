@@ -41,12 +41,12 @@ describe('finish_catalog data script', () => {
     assert.equal(status, 'archived');
   });
 
-  it("keeps the editor's own mapping and moves what people keep at home to spices", async () => {
+  it("keeps the editor's own mapping and sorts the pantry groups", async () => {
     const rows = await admin(db, `select i.name, i.pantry_group, n.energy_kcal::float as k, n.mapping_status from public.ingredients i join public.ingredient_nutrition n on n.ingredient_id = i.id order by i.slug`);
     assert.deepEqual(rows, [
       { name: 'Cà rốt', pantry_group: 'vegetables', k: 48, mapping_status: 'VERIFIED' },
       { name: 'Mỡ nước', pantry_group: 'spices', k: 900, mapping_status: 'VERIFIED' },
-      { name: 'Nước', pantry_group: 'spices', k: null, mapping_status: 'UNAVAILABLE' },
+      { name: 'Nước', pantry_group: 'self_prepared', k: null, mapping_status: 'UNAVAILABLE' },
       { name: 'Thịt lợn nạc', pantry_group: 'meat_seafood', k: 143, mapping_status: 'VERIFIED' },
     ]);
   });

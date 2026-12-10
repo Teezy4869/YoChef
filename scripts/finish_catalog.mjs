@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 // Catalog data fixes and estimated nutrition for YoChef v2 (December 2026 demo).
-// Data only, safe to run again. Needs migration 20261210041749 for the nutrition.
+// Data only, safe to run again. Needs migrations 20261210041749 (nutrition) and 20261210083120 (groups).
 //
 //   node scripts/finish_catalog.mjs           # dry run: prints the SQL, writes nothing
 //   node scripts/finish_catalog.mjs --apply   # owner-approved write to v2
+//   ... --groups                              # only the pantry groups
 //
 // scripts/data/nutrition_estimates.json holds USDA SR Legacy values per 100 g (scaled to
 // the edible share where "note" says so) and grams per unit. The unit weights and the
@@ -19,9 +20,10 @@ import { V2_REF } from './lib/v2.mjs';
 
 // "Tự chuẩn bị": never missing, never on the shopping list.
 const SELF_PREPARED = [
-  'Mỡ nước', 'Húng lìu', 'Nước', 'Nước lã', 'Nước lọc', 'Nước sôi', 'Nước ấm', 'Nước sạch',
+  'Nước', 'Nước lã', 'Nước lọc', 'Nước sôi', 'Nước ấm', 'Nước sạch',
   'Than hoa', 'Giấy bạc', 'Xiên tre', 'Lạt tre', 'Lạt buộc', 'Ống bương to', 'Tro bếp', 'Lá gói',
 ];
+const SPICES = ['Mỡ nước', 'Húng lìu'];
 const VEGETABLES = ['Húng quế', 'Rau quế'];
 const HIDDEN_RECIPES = [
   '079-thit-cho-hap', '080-thit-cho-xao-lan', '081-thit-cho-nuong-cha',
@@ -34,16 +36,17 @@ const str = (s) => `'${String(s).replace(/'/g, "''")}'`;
 const list = (xs) => xs.map(str).join(', ');
 const json = (x) => `${str(JSON.stringify(x))}::jsonb`;
 
+const GROUPS_SQL = [['self_prepared', SELF_PREPARED], ['spices', SPICES], ['vegetables', VEGETABLES]]
+  .map(([group, names]) => `update public.ingredients set pantry_group = '${group}'
+where name in (${list(names)}) and pantry_group <> '${group}';
+`).join('');
+
 export function buildSql() {
   const data = JSON.parse(readFileSync(new URL('./data/nutrition_estimates.json', import.meta.url), 'utf8'));
   return `
 begin;
 
-update public.ingredients set pantry_group = 'spices'
-where name in (${list(SELF_PREPARED)}) and pantry_group <> 'spices';
-update public.ingredients set pantry_group = 'vegetables'
-where name in (${list(VEGETABLES)}) and pantry_group <> 'vegetables';
-
+${GROUPS_SQL}
 -- Borax is banned in food.
 delete from public.recipe_ingredients ri using public.recipes r, public.ingredients i
 where r.id = ri.recipe_id and i.id = ri.ingredient_id and r.slug = '183-canh-bong-ca-nau-tha' and i.name = 'Hàn the';
@@ -115,7 +118,7 @@ commit;
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
-  const sql = buildSql();
+  const sql = process.argv.includes('--groups') ? GROUPS_SQL : buildSql();
   if (!process.argv.includes('--apply')) {
     process.stdout.write(sql);
   } else {
