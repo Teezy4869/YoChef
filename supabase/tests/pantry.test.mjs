@@ -393,6 +393,27 @@ describe('pantry quantity integrity', () => {
     assert.deepEqual(await stock(alice, ingBeef), before);
   });
 
+  it('keeps an ingredient without an amount: once, beside measured stock, never deducted', async () => {
+    const entry = { ingredient_id: ingEgg, quantity: null, unit: null };
+    assert.equal((await merge(bob, [entry, entry])).error, null);
+    assert.equal((await merge(bob, [{ ingredient_id: ingEgg }])).error, null);
+    assert.deepEqual((await stock(bob, ingEgg)).map((r) => [r.quantity, r.unit]), [[null, null]]);
+
+    assert.equal((await merge(bob, [{ ingredient_id: ingEgg, quantity: 3, unit: 'quả' }])).error, null);
+    const ded = await as(db, 'authenticated', bob, `select public.deduct_pantry_ingredients($1::jsonb)`, [
+      JSON.stringify([{ ingredient_id: ingEgg, quantity: 3, unit: 'quả' }]),
+    ]);
+    assert.equal(ded.error, null);
+    assert.deepEqual((await stock(bob, ingEgg)).map((r) => [r.quantity, r.unit]), [[null, null]]);
+
+    for (const half of [{ quantity: 3 }, { unit: 'quả' }]) {
+      assert.equal((await merge(bob, [{ ingredient_id: ingEgg, ...half }])).error?.code, INVALID_PARAM);
+    }
+    const direct = await as(db, 'authenticated', bob, `insert into public.user_pantry (user_id, ingredient_id, quantity) values ($1, $2, 3)`, [bob, ingEgg]);
+    assert.equal(direct.error?.code, CHECK_VIOLATION);
+    await admin(db, `delete from public.user_pantry where user_id = $1 and ingredient_id = $2`, [bob, ingEgg]);
+  });
+
   it("another user's RPC calls never touch the owner's stock", async () => {
     const before = await stock(alice, ingBeef);
     await merge(bob, [{ ingredient_id: ingBeef, quantity: 1, unit: 'kg' }]);
