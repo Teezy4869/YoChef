@@ -19,7 +19,7 @@ export function ShoppingScreen() {
   if (status !== "signedIn" || !session) {
     return (
       <SignInPrompt
-        title="Đi chợ"
+        title="Chợ & Tủ"
         message="Đăng nhập để lưu nguyên liệu cần mua từ công thức và quản lý tủ lạnh của bạn."
         testID="shopping-guest"
       />

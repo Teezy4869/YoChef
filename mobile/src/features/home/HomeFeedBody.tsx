@@ -99,7 +99,7 @@ export function HomeFeedBody({
           <EmptyState
             icon="snow-outline"
             title="Chưa có món nào khớp với tủ lạnh"
-            message="Hãy thêm nguyên liệu đang có vào mục Đi chợ → Tủ lạnh để YoChef gợi ý món nấu ngay."
+            message="Hãy thêm nguyên liệu đang có vào mục Chợ & Tủ → Tủ lạnh để YoChef gợi ý món nấu ngay."
             action={
               <Button
                 title="Xem tất cả công thức"

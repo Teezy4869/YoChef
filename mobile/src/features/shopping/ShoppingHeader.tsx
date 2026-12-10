@@ -26,7 +26,7 @@ export function ShoppingHeader({
   return (
     <View style={styles.headerBlock}>
       <View style={styles.titleRow}>
-        <AppText variant="title">Đi chợ & Tủ lạnh</AppText>
+        <AppText variant="title">Chợ & Tủ</AppText>
         <Button
           title={segment === "shopping" ? "+ Thêm món" : "+ Thêm vào tủ lạnh"}
           variant="soft"

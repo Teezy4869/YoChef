@@ -98,7 +98,7 @@ describe('pantry domain helpers', () => {
 describe('pantry tab & shopping transfer', () => {
   it('adds canonical ingredient with common unit, groups it, edits and deletes via modal', async () => {
     const fake = setup();
-    fireEvent.press(await screen.findByRole('button', { name: /^Đi chợ/ }));
+    fireEvent.press(await screen.findByRole('button', { name: /^Chợ & Tủ/ }));
     fireEvent.press(await screen.findByTestId('segment-pantry'));
     expect(await screen.findByTestId('pantry-empty')).toBeTruthy();
 
@@ -139,7 +139,7 @@ describe('pantry tab & shopping transfer', () => {
       { id: 's2', shopping_list_id: 'l1', ingredient_id: ING_EGG, label: 'Trứng gà', quantity: 4, unit: 'quả', note: null, is_checked: true, sort_order: 1 },
     ];
 
-    fireEvent.press(await screen.findByRole('button', { name: /^Đi chợ/ }));
+    fireEvent.press(await screen.findByRole('button', { name: /^Chợ & Tủ/ }));
     expect(await screen.findByTestId('move-to-pantry-btn')).toBeTruthy();
 
     // Uncheck Trứng gà from moving, only move Thịt bò
@@ -362,7 +362,7 @@ describe('spices in a recipe', () => {
 // Fridge audit YC-INV-03/05/06: changing a unit converts, it never relabels.
 describe('pantry editor unit conversion', () => {
   const openEditor = async (label: string) => {
-    fireEvent.press(await screen.findByRole('button', { name: /^Đi chợ/ }));
+    fireEvent.press(await screen.findByRole('button', { name: /^Chợ & Tủ/ }));
     fireEvent.press(await screen.findByTestId('segment-pantry'));
     fireEvent.press(await screen.findByRole('button', { name: label }));
     return screen.findByTestId('pantry-edit-modal');

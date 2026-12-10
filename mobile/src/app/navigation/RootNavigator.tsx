@@ -95,7 +95,7 @@ function MainTabs() {
       <Tab.Screen
         name="Shopping"
         component={ShoppingScreen}
-        options={{ title: "Đi chợ" }}
+        options={{ title: "Chợ & Tủ" }}
       />
       <Tab.Screen
         name="Account"

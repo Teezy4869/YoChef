@@ -32,7 +32,7 @@ async function openRecipe() {
   fireEvent.press(await screen.findByRole('button', { name: /^Thịt lợn kho cốt dừa\./ }));
   await screen.findByTestId('recipe-detail');
 }
-const openShoppingTab = async () => fireEvent.press(await screen.findByRole('button', { name: /^Đi chợ/ }));
+const openShoppingTab = async () => fireEvent.press(await screen.findByRole('button', { name: /^Chợ & Tủ/ }));
 const items = (fake: ReturnType<typeof createFakeSupabase>) => fake.tables.shopping_list_items ?? [];
 
 describe('recipe to shopping rows', () => {
