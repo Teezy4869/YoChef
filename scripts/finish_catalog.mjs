@@ -5,6 +5,7 @@
 //   node scripts/finish_catalog.mjs           # dry run: prints the SQL, writes nothing
 //   node scripts/finish_catalog.mjs --apply   # owner-approved write to v2
 //   ... --groups                              # only the pantry groups and spices
+//   ... --dishes                              # only the dishes in nutrition_dishes.json
 //
 // scripts/data/nutrition_estimates.json holds USDA SR Legacy values per 100 g (scaled to
 // the edible share where "note" says so) and grams per unit. The unit weights and the
@@ -25,8 +26,6 @@ const SELF_PREPARED = [
 ];
 const SPICES = ['Mỡ nước', 'Húng lìu'];
 const VEGETABLES = ['Húng quế', 'Rau quế'];
-// The main meat or fish is "vừa ăn", so the total would miss most of the dish.
-const NO_MAIN_AMOUNT = ['097-ca-xao-hanh-nam', '153-dau-phu-cuon-tom', '159-canh-ca-nau-chua-kieu-mien-nam'];
 
 const str = (s) => `'${String(s).replace(/'/g, "''")}'`;
 const list = (xs) => xs.map(str).join(', ');
@@ -44,6 +43,74 @@ where i.pantry_group = 'spices' and p.quantity is not null
 on conflict do nothing;
 delete from public.user_pantry p using public.ingredients i
 where i.id = p.ingredient_id and i.pantry_group = 'spices' and p.quantity is not null;
+`;
+
+const KEYS = ['energy_kcal', 'protein_g', 'fat_g', 'carbs_g', 'sodium_mg', 'saturated_fat_g', 'fiber_g', 'sugar_g'];
+
+const SAVE_RESULT = `insert into public.recipe_nutrition as t
+  (recipe_id, calculation_version, status, totals, per_serving, completeness, reason_codes, breakdown, excluded_optional,
+   calculated_at, verified_at)`;
+const REPLACE_RESULT = `on conflict (recipe_id) do update set
+  calculation_version = excluded.calculation_version, status = excluded.status, totals = excluded.totals,
+  per_serving = excluded.per_serving, completeness = excluded.completeness, reason_codes = excluded.reason_codes,
+  breakdown = excluded.breakdown, excluded_optional = excluded.excluded_optional, calculated_at = excluded.calculated_at,
+  verified_by = null, verified_at = excluded.verified_at;`;
+
+const dishData = () => JSON.parse(readFileSync(new URL('./data/nutrition_dishes.json', import.meta.url), 'utf8'));
+
+// Servings an editor changed since are left alone.
+const servingsSql = () => `
+update public.recipes r set default_servings = x.servings, serving_note = x.note
+from (select key as slug, (value ->> 'old_servings')::int as old, (value ->> 'servings')::int as servings, value ->> 'note' as note
+      from jsonb_each(${json(dishData().dishes)})) x
+where r.slug = x.slug and r.default_servings = x.old;
+`;
+
+/** CTEs ending in "dish": the engine's own lines, with the amounts and foods of nutrition_dishes.json put in. */
+export function dishCtes() {
+  const { foods, dishes } = dishData();
+  return `with line as (
+  select r.id, r.slug, coalesce((d.value ->> 'servings')::int, r.default_servings) as servings, c.value as c, b.value as b, b.n,
+         (b.value ->> 'grams')::numeric is distinct from g.grams or f.nutrients is not null as estimated, g.grams,
+         coalesce(f.nutrients, case when m.ingredient_id is not null then to_jsonb(m) end) as nutrients
+  from jsonb_each(${json(dishes)}) d
+  join public.recipes r on r.slug = d.key and r.status = 'published'
+  cross join lateral (select private.compute_recipe_nutrition(r.id) as value) c
+  cross join lateral jsonb_array_elements(c.value -> 'breakdown') with ordinality b (value, n)
+  cross join lateral (select coalesce((d.value -> 'grams' ->> (b.value ->> 'name'))::numeric, (b.value ->> 'grams')::numeric) as grams) g
+  left join jsonb_to_recordset(${json(foods)}) f (ingredient text, nutrients jsonb) on f.ingredient = b.value ->> 'name'
+  left join public.ingredient_nutrition m on m.ingredient_id = (b.value ->> 'ingredient_id')::uuid and m.mapping_status = 'VERIFIED'
+), total as (
+  -- A nutrient one counted food has no value for stays unknown.
+  select id, k, max(servings) as servings,
+         case when bool_and(nutrients ->> k is not null) then sum(grams / 100 * (nutrients ->> k)::numeric) end as amount
+  from line cross join unnest(array[${list(KEYS)}]) k
+  where grams is not null and nutrients is not null
+  group by id, k
+), result as (
+  select id, jsonb_object_agg(k, round(amount, 1)) as totals, jsonb_object_agg(k, round(amount / servings, 1)) as per_serving
+  from total group by id
+), dish as (
+  select l.id, max(l.slug) as slug, max(l.servings) as servings, (array_agg(l.c))[1] as c,
+         (select totals from result where result.id = l.id) as totals,
+         (select per_serving from result where result.id = l.id) as per_serving,
+         jsonb_agg(case when l.estimated
+                        then l.b || jsonb_build_object('grams', l.grams, 'reasons', jsonb_build_array('estimated_input'))
+                        else l.b end order by l.n) as breakdown
+  from line l group by l.id
+)`;
+}
+
+const dishesSql = () => `
+-- Dishes the engine alone cannot give a usable number for.
+${SAVE_RESULT}
+${dishCtes()}
+select id, '2.0.0', case when per_serving ->> 'energy_kcal' is null then 'INCOMPLETE' else 'VERIFIED' end, totals, per_serving,
+       (c ->> 'completeness')::numeric, array(select jsonb_array_elements_text(c -> 'reason_codes')) || 'estimated_input'::text,
+       breakdown, array(select (jsonb_array_elements_text(c -> 'excluded_optional'))::uuid), now(),
+       case when per_serving ->> 'energy_kcal' is not null then now() end
+from dish
+${REPLACE_RESULT}
 `;
 
 export function buildSql() {
@@ -88,6 +155,7 @@ from jsonb_to_recordset(${json(data.conversions)}) as x (ingredient text, unit t
 join public.ingredients i on i.name = x.ingredient
 on conflict (ingredient_id, unit) do nothing;
 
+${servingsSql()}
 -- Public only when plausible as one serving: 50-1200 kcal, and not mostly deep-frying fat
 -- (the book lists the whole pot of oil). Everything else stays CALCULATED for the editors.
 with calc as (
@@ -97,30 +165,24 @@ with calc as (
   select calc.*,
          c ->> 'status' = 'CALCULATED'
          and (c -> 'per_serving' ->> 'energy_kcal')::numeric between 50 and 1200
-         and slug not in (${list(NO_MAIN_AMOUNT)})
          and (select coalesce(sum((b ->> 'grams')::numeric), 0) * 9 / r.default_servings
               from jsonb_array_elements(c -> 'breakdown') b where b ->> 'name' in ('Mỡ nước', 'Dầu ăn')) <= 400 as ok
   from calc join public.recipes r using (id, slug)
 )
-insert into public.recipe_nutrition as t
-  (recipe_id, calculation_version, status, totals, per_serving, completeness, reason_codes, breakdown, excluded_optional,
-   calculated_at, verified_at)
+${SAVE_RESULT}
 select id, '2.0.0', case when ok then 'VERIFIED' else c ->> 'status' end, c -> 'totals', c -> 'per_serving',
        (c ->> 'completeness')::numeric, array(select jsonb_array_elements_text(c -> 'reason_codes')), c -> 'breakdown',
        array(select (jsonb_array_elements_text(c -> 'excluded_optional'))::uuid), now(), case when ok then now() end
 from judged
-on conflict (recipe_id) do update set
-  calculation_version = excluded.calculation_version, status = excluded.status, totals = excluded.totals,
-  per_serving = excluded.per_serving, completeness = excluded.completeness, reason_codes = excluded.reason_codes,
-  breakdown = excluded.breakdown, excluded_optional = excluded.excluded_optional, calculated_at = excluded.calculated_at,
-  verified_by = null, verified_at = excluded.verified_at;
-
+${REPLACE_RESULT}
+${dishesSql()}
 commit;
 `;
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
-  const sql = process.argv.includes('--groups') ? `begin;\n${GROUPS_SQL}commit;\n` : buildSql();
+  const part = process.argv.includes('--groups') ? GROUPS_SQL : process.argv.includes('--dishes') ? servingsSql() + dishesSql() : null;
+  const sql = part ? `begin;\n${part}commit;\n` : buildSql();
   if (!process.argv.includes('--apply')) {
     process.stdout.write(sql);
   } else {

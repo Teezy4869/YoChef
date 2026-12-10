@@ -58,6 +58,7 @@ export const REASON_LABEL: Record<string, string> = {
   unverified_conversion: 'quy đổi đơn vị chưa xác minh', no_verified_conversion: 'chưa có quy đổi đơn vị sang gam',
   unmapped_nutrition: 'chưa gắn dữ liệu dinh dưỡng', unverified_mapping: 'dữ liệu dinh dưỡng chưa xác minh',
   unavailable_nutrition: 'không có dữ liệu dinh dưỡng', missing_nutrient: 'thiếu chất bắt buộc', invalid_servings: 'khẩu phần không hợp lệ',
+  estimated_input: 'lượng ăn ước tính',
 };
 const EDGE_MESSAGES: Record<string, string> = {
   unauthorized: 'Phiên đăng nhập đã hết. Đăng nhập lại.', forbidden: 'Chỉ biên tập viên được tra cứu dinh dưỡng.',

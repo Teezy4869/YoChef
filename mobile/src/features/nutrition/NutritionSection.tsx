@@ -130,10 +130,6 @@ export function NutritionSection({ recipeId }: { recipeId: string }) {
               );
             })}
           </View>
-          <AppText variant="caption" tone="muted">
-            Ước tính từ dữ liệu USDA cho nguyên liệu theo sách, chưa gồm phần
-            nêm “vừa ăn”, chỉ để tham khảo. “—” là chưa rõ.
-          </AppText>
         </>
       )}
     </View>
