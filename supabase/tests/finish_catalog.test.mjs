@@ -27,7 +27,6 @@ describe('finish_catalog data script', () => {
     };
     await recipe('900-thuong', 20);
     await recipe('901-ran-ngap-dau', 200);
-    await recipe('079-thit-cho-hap', 20);
     await admin(db, `insert into auth.users (email) values ('cook@example.test')`);
     await admin(db, `insert into public.user_pantry (user_id, ingredient_id, quantity, unit)
       select u.id, i.id, 5, x.unit from auth.users u, public.ingredients i,
@@ -37,12 +36,10 @@ describe('finish_catalog data script', () => {
   });
   after(() => db?.close());
 
-  it('publishes plausible estimates only, and hides the archived dishes', async () => {
+  it('publishes plausible estimates only', async () => {
     const pub = await as(db, 'anon', null, `select r.slug, n.per_serving ->> 'energy_kcal' as k from public.recipe_nutrition n join public.recipes r on r.id = n.recipe_id`);
     // 20 g lard x 9 + 2 carrots x 100 g x 0.48, for 2 people; the water is left out.
     assert.deepEqual(pub.rows, [{ slug: '900-thuong', k: '138.0' }]);
-    const [{ status }] = await admin(db, `select status from public.recipes where slug = '079-thit-cho-hap'`);
-    assert.equal(status, 'archived');
   });
 
   it('leaves one row without an amount per spice in a pantry, and nothing else changed', async () => {

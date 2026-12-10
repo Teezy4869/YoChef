@@ -25,10 +25,6 @@ const SELF_PREPARED = [
 ];
 const SPICES = ['Mỡ nước', 'Húng lìu'];
 const VEGETABLES = ['Húng quế', 'Rau quế'];
-const HIDDEN_RECIPES = [
-  '079-thit-cho-hap', '080-thit-cho-xao-lan', '081-thit-cho-nuong-cha',
-  '082-doi-long-cho', '083-xao-cho', '084-thit-cho-nau-dua-man',
-];
 // The main meat or fish is "vừa ăn", so the total would miss most of the dish.
 const NO_MAIN_AMOUNT = ['097-ca-xao-hanh-nam', '153-dau-phu-cuon-tom', '159-canh-ca-nau-chua-kieu-mien-nam'];
 
@@ -62,9 +58,6 @@ where r.id = ri.recipe_id and i.id = ri.ingredient_id and r.slug = '183-canh-bon
 update public.recipe_steps st set instruction = replace(st.instruction, ' (và hàn the nếu dùng)', '')
 from public.recipes r
 where r.id = st.recipe_id and r.slug = '183-canh-bong-ca-nau-tha' and st.instruction like '%(và hàn the nếu dùng)%';
-
-update public.recipes set status = 'archived'
-where slug in (${list(HIDDEN_RECIPES)}) and status = 'published';
 
 insert into public.ingredient_nutrition as n
   (ingredient_id, basis, energy_kcal, protein_g, fat_g, carbs_g, sodium_mg, saturated_fat_g, fiber_g, sugar_g,
