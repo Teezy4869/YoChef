@@ -3,7 +3,6 @@
 // aligned with public.convert_pantry_qty in 20261124155148_user_pantry.sql.
 import { asDifficulty } from "@/features/recipes/recipeApi";
 import { shownQuantity } from "@/features/recipes/servings";
-import { AppError as RecipeError } from "@/lib/errors";
 import { asNumber, asText, fail, one } from "@/lib/supabaseMappers";
 import type {
   IngredientLine,
@@ -230,10 +229,6 @@ export async function addOrMergePantryItems(
     p_shopping_item_ids:
       shoppingItemIds && shoppingItemIds.length > 0 ? shoppingItemIds : null,
   });
-  if (error?.code === "22023" && /cannot be converted/.test(error.message ?? ""))
-    throw new RecipeError(
-      "Đơn vị này không quy đổi được sang đơn vị đang lưu trong tủ (ví dụ quả và g). Hãy chọn đúng đơn vị trong tủ, hoặc sửa nguyên liệu trong tủ trước.",
-    );
   if (error) fail(error, "Không cập nhật được tủ lạnh.");
 }
 
@@ -329,12 +324,15 @@ export function pantryTopUp({
   neededQty,
   pantryItem,
 }: IngredientAvailability): PantryEntryInput | null {
-  if (status !== "missing" && status !== "insufficient") return null;
+  if (!["missing", "insufficient", "unverified"].includes(status)) return null;
   if (!line.ingredientId || !line.unit || neededQty === null) return null;
   const ingredientId = line.ingredientId;
-  if (!pantryItem) return { ingredientId, quantity: neededQty, unit: line.unit };
-  const needed = convertPantryQty(neededQty, line.unit, pantryItem.unit);
-  if (needed === null) return null;
+  const needed = pantryItem
+    ? convertPantryQty(neededQty, line.unit, pantryItem.unit)
+    : null;
+  // Nothing to compare with: the whole amount, in the recipe's unit.
+  if (!pantryItem || needed === null)
+    return { ingredientId, quantity: neededQty, unit: line.unit };
   return {
     ingredientId,
     quantity: needed - pantryItem.quantity,
@@ -343,19 +341,19 @@ export function pantryTopUp({
 }
 
 /**
- * Top-ups for several lines, one per ingredient: a recipe may list an ingredient
- * twice in units that do not convert, which would make the database refuse them all.
+ * The stock a recipe line draws from. An ingredient has one row per unit ("2 củ"
+ * and "100 g"): the row that converts to the line's unit, else any row.
  */
-export function pantryTopUps(
-  lines: IngredientAvailability[],
-): PantryEntryInput[] {
-  const byIngredient = new Map<string, PantryEntryInput>();
-  for (const line of lines) {
-    const entry = pantryTopUp(line);
-    if (entry && !byIngredient.has(entry.ingredientId))
-      byIngredient.set(entry.ingredientId, entry);
-  }
-  return [...byIngredient.values()];
+export function stockForLine(
+  pantry: PantryItem[],
+  line: IngredientLine,
+): PantryItem | null {
+  const rows = pantry.filter((p) => p.ingredientId === line.ingredientId);
+  return (
+    rows.find((p) => convertPantryQty(1, line.unit, p.unit) !== null) ??
+    rows[0] ??
+    null
+  );
 }
 
 export function checkRecipeAvailability(
@@ -366,9 +364,6 @@ export function checkRecipeAvailability(
   lines: IngredientAvailability[];
   missingOrInsufficient: IngredientAvailability[];
 } {
-  const byIng = new Map<string, PantryItem>();
-  for (const item of pantry) byIng.set(item.ingredientId, item);
-
   const lines: IngredientAvailability[] = recipe.ingredients.map((line) => {
     const neededQty = shownQuantity(
       line.quantity,
@@ -376,9 +371,7 @@ export function checkRecipeAvailability(
       recipe.defaultServings,
       servings,
     );
-    const pantryItem = line.ingredientId
-      ? (byIng.get(line.ingredientId) ?? null)
-      : null;
+    const pantryItem = stockForLine(pantry, line);
 
     if (line.isSpice) return { line, status: "spice", neededQty, pantryItem };
 

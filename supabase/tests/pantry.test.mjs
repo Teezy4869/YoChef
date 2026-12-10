@@ -75,7 +75,7 @@ after(async () => {
 });
 
 describe('user_pantry', () => {
-  it('owner can insert, read, update, delete; enforces unique (user_id, ingredient_id) and positive qty', async () => {
+  it('owner can insert, read, update, delete; enforces unique (user_id, ingredient_id, unit) and positive qty', async () => {
     const ins = await as(
       db,
       'authenticated',
@@ -264,7 +264,7 @@ describe('pantry quantity integrity', () => {
   const stock = async (uid, ing) =>
     (await as(db, 'authenticated', uid, `select quantity, unit from public.user_pantry where ingredient_id = $1`, [ing])).rows;
 
-  it('never overwrites stock with an amount in an incompatible unit, and keeps the shopping items', async () => {
+  it('keeps an amount in an incompatible unit as its own row, and takes from the matching one', async () => {
     // Alice holds 500 g beef (previous describe).
     const [{ id: listId }] = (
       await as(db, 'authenticated', alice, `insert into public.shopping_lists (user_id) values ($1) returning id`, [alice])
@@ -280,11 +280,31 @@ describe('pantry quantity integrity', () => {
     ).rows;
 
     const res = await merge(alice, [{ ingredient_id: ingBeef, quantity: 2, unit: 'miếng' }], [itemId]);
-    assert.equal(res.error?.code, INVALID_PARAM);
-    assert.match(res.error.message, /cannot be converted/);
-    assert.deepEqual((await stock(alice, ingBeef)).map((r) => [Number(r.quantity), r.unit]), [[500, 'g']]);
-    const kept = await as(db, 'authenticated', alice, `select id from public.shopping_list_items where id = $1`, [itemId]);
-    assert.equal(kept.rows.length, 1, 'the whole call rolls back');
+    assert.equal(res.error, null);
+    const beef = async () => (await stock(alice, ingBeef)).map((r) => [Number(r.quantity), r.unit]).sort();
+    assert.deepEqual(await beef(), [[2, 'miếng'], [500, 'g']]);
+    const moved = await as(db, 'authenticated', alice, `select id from public.shopping_list_items where id = $1`, [itemId]);
+    assert.deepEqual(moved.rows, []);
+
+    // Each amount goes to, and comes from, the row it converts to.
+    assert.equal((await merge(alice, [{ ingredient_id: ingBeef, quantity: 1, unit: 'miếng' }, { ingredient_id: ingBeef, quantity: 0.1, unit: 'kg' }])).error, null);
+    assert.deepEqual(await beef(), [[3, 'miếng'], [600, 'g']]);
+    const deduct = (quantity, unit) =>
+      as(db, 'authenticated', alice, `select public.deduct_pantry_ingredients($1::jsonb)`, [JSON.stringify([{ ingredient_id: ingBeef, quantity, unit }])]);
+    assert.equal((await deduct(3, 'miếng')).error, null);
+    assert.equal((await deduct(0.1, 'kg')).error, null);
+    assert.equal((await deduct(1, 'bát')).error, null);
+    assert.deepEqual(await beef(), [[500, 'g']]);
+  });
+
+  it('empties a stock whose remainder rounds to 0', async () => {
+    // 2⅔ is stored as 2.6667; taking 2.666667 leaves 0.000033.
+    await merge(bob, [{ ingredient_id: ingEgg, quantity: 8 / 3, unit: 'quả' }]);
+    const res = await as(db, 'authenticated', bob, `select public.deduct_pantry_ingredients($1::jsonb)`, [
+      JSON.stringify([{ ingredient_id: ingEgg, quantity: 2.666667, unit: 'quả' }]),
+    ]);
+    assert.equal(res.error, null);
+    assert.deepEqual(await stock(bob, ingEgg), []);
   });
 
   it('merges units typed in another Unicode form (NFD) and the new gram/mg names', async () => {

@@ -5,7 +5,6 @@ import {
   asPantryGroup,
   checkRecipeAvailability,
   convertPantryQty,
-  pantryTopUps,
   type PantryItem,
 } from '@/features/pantry/pantryApi';
 
@@ -303,20 +302,39 @@ describe('adding to the pantry from a recipe', () => {
     expect(stock(fake, ING_EGG)).toEqual([[2, 'quả']]);
   });
 
-  it('sends an ingredient listed twice only once, and accepts ⅓ as the database rounds it', () => {
+  it('accepts ⅓ as the database rounds it', () => {
     const row = pantryRecipeDetail();
-    const [beef, egg] = row.recipe_ingredients as Record<string, unknown>[];
-    const recipe = parseRecipeDetail({
-      ...row,
-      recipe_ingredients: [{ ...egg, quantity: 1 / 3 }, { ...egg, sort_order: 9, unit: 'vỉ' }, { ...beef, sort_order: 2 }],
-    });
-    const { missingOrInsufficient } = checkRecipeAvailability(recipe, 2, []);
-    expect(pantryTopUps(missingOrInsufficient)).toEqual([
-      { ingredientId: ING_EGG, quantity: 1 / 3, unit: 'quả' },
-      { ingredientId: ING_BEEF, quantity: 300, unit: 'g' },
-    ]);
+    const egg = (row.recipe_ingredients as Record<string, unknown>[])[1];
+    const recipe = parseRecipeDetail({ ...row, recipe_ingredients: [{ ...egg, quantity: 1 / 3 }] });
     const stored = [{ ingredientId: ING_EGG, quantity: 0.3333, unit: 'quả' }] as PantryItem[];
     expect(checkRecipeAvailability(recipe, 2, stored).lines[0].status).toBe('available');
+  });
+
+  it('adds the recipe amount beside stock in a unit that does not convert', async () => {
+    const fake = await open([{ ingredient_id: ING_EGG, quantity: 120, unit: 'g' }]);
+    fireEvent.press(await screen.findByRole('button', { name: 'Thêm Trứng gà vào tủ lạnh' }));
+    expect(await screen.findByText('Đã có trong tủ (2 quả)')).toBeTruthy();
+    expect(stock(fake, ING_EGG)).toEqual([[120, 'g'], [2, 'quả']]);
+  });
+
+  it('cooks with a topped-up fraction and takes out exactly that, at changed servings', async () => {
+    const fake = await open([], (f) => {
+      const row = pantryRecipeDetail();
+      const [, egg] = row.recipe_ingredients as Record<string, unknown>[];
+      f.catalog.details['001-bo-ne'] = { ...row, default_servings: 3, recipe_ingredients: [egg] };
+    });
+    fireEvent.press(await screen.findByRole('button', { name: 'Tăng khẩu phần' })); // 4 people: 2⅔ quả
+    fireEvent.press(await screen.findByRole('button', { name: 'Thêm Trứng gà vào tủ lạnh' }));
+    await screen.findByText('Đã có trong tủ (2⅔ quả)');
+    fake.tables.user_pantry[0].quantity = 2.6667; // as the database stores it
+    fireEvent.press(screen.getByRole('button', { name: 'Bắt đầu nấu' }));
+    await screen.findByTestId('cooking-mode');
+    fireEvent.press(screen.getByRole('button', { name: 'Hoàn thành' }));
+    const modal = await screen.findByTestId('deduct-pantry-modal');
+    expect(within(modal).getByLabelText('Số lượng trừ Trứng gà').props.value).toBe('2,67');
+    fireEvent.press(screen.getByTestId('confirm-deduct-btn'));
+    await screen.findByTestId('recipe-detail');
+    expect(stock(fake, ING_EGG)).toEqual([]);
   });
 });
 

@@ -21,6 +21,7 @@ import {
 import {
   convertPantryQty,
   deductPantryIngredients,
+  stockForLine,
   type DeductPantryInput,
   type PantryItem,
 } from "./pantryApi";
@@ -33,6 +34,8 @@ type DeductRow = {
   pantryUnit: string;
   deductUnit: string;
   qtyText: string;
+  /** The amount behind the pre-filled text, which shows 2 decimals only (2⅔ → "2,67"). */
+  prefilled: { text: string; quantity: number };
   selected: boolean;
 };
 
@@ -59,15 +62,13 @@ export function DeductPantryModal({
   onDone: () => void;
 }) {
   const initialRows = useMemo<DeductRow[]>(() => {
-    const pantryByIng = new Map(pantryItems.map((p) => [p.ingredientId, p]));
     const rows: DeductRow[] = [];
     const seen = new Set<string>();
 
     for (const line of recipe.ingredients) {
-      if (!line.ingredientId || seen.has(line.ingredientId)) continue;
-      const pItem = pantryByIng.get(line.ingredientId);
-      if (!pItem) continue;
-      seen.add(line.ingredientId);
+      const pItem = stockForLine(pantryItems, line);
+      if (!line.ingredientId || !pItem || seen.has(pItem.id)) continue;
+      seen.add(pItem.id);
 
       const scaled = shownQuantity(
         line.quantity,
@@ -109,6 +110,10 @@ export function DeductPantryModal({
             })()
           : 0;
 
+      const prefilledText =
+        cappedQty > 0
+          ? String(Number(cappedQty.toFixed(2))).replace(".", ",")
+          : "";
       rows.push({
         key: `${line.ingredientId}-${line.sortOrder}`,
         ingredientId: line.ingredientId,
@@ -116,10 +121,8 @@ export function DeductPantryModal({
         pantryQty: pItem.quantity,
         pantryUnit: pItem.unit,
         deductUnit,
-        qtyText:
-          cappedQty > 0
-            ? String(Number(cappedQty.toFixed(2))).replace(".", ",")
-            : "",
+        qtyText: prefilledText,
+        prefilled: { text: prefilledText, quantity: cappedQty },
         selected: cappedQty > 0,
       });
     }
@@ -151,7 +154,10 @@ export function DeductPantryModal({
     const payload: DeductPantryInput[] = [];
     for (const r of rows) {
       if (!r.selected) continue;
-      const q = Number(r.qtyText.trim().replace(",", "."));
+      const q =
+        r.qtyText === r.prefilled.text
+          ? r.prefilled.quantity
+          : Number(r.qtyText.trim().replace(",", "."));
       if (!Number.isFinite(q) || q <= 0) {
         setError(`Số lượng trừ cho "${r.name}" phải lớn hơn 0 (hoặc bỏ chọn).`);
         return;

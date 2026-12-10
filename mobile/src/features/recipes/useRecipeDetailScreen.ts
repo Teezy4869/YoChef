@@ -5,8 +5,9 @@ import { useAuth } from "@/features/auth/AuthProvider";
 import {
   addOrMergePantryItems,
   checkRecipeAvailability,
-  pantryTopUps,
+  pantryTopUp,
   type IngredientAvailability,
+  type PantryEntryInput,
   type PantryItem,
 } from "@/features/pantry/pantryApi";
 import { usePantry } from "@/features/pantry/usePantry";
@@ -125,14 +126,16 @@ export function useRecipeDetailScreen(
   const addToPantry = useCallback(
     async (items: IngredientAvailability[]) => {
       const done = toppedUpFrom.current;
-      const entries = pantryTopUps(items).filter(
-        (e) => done.get(e.ingredientId) !== pantryItems,
-      );
-      for (const e of entries) done.set(e.ingredientId, pantryItems);
+      const key = (e: PantryEntryInput) => `${e.ingredientId} ${e.unit}`;
+      const entries = items
+        .map(pantryTopUp)
+        .filter((e): e is PantryEntryInput => e !== null)
+        .filter((e) => done.get(key(e)) !== pantryItems);
+      for (const e of entries) done.set(key(e), pantryItems);
       try {
         await addOrMergePantryItems(supabase, entries);
       } catch (e) {
-        for (const entry of entries) done.delete(entry.ingredientId);
+        for (const entry of entries) done.delete(key(entry));
         throw e;
       }
       triggerHaptic("success");

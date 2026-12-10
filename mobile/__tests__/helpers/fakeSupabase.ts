@@ -225,7 +225,10 @@ export function createFakeSupabase(initial: Session | null = null) {
         const qty = Number(it.quantity);
         const unit = String(it.unit ?? '').trim();
         if (!ingId || !(qty > 0) || !unit) return { data: null, error: { message: 'invalid item', code: '22023' } };
-        const existing = pantryRows.find((r) => r.user_id === uid && r.ingredient_id === ingId);
+        // Like the database (20261210040941): one row per unit that does not convert.
+        const existing = pantryRows.find(
+          (r) => r.user_id === uid && r.ingredient_id === ingId && convertFakeUnit(qty, unit, String(r.unit)) !== null,
+        );
         if (!existing) {
           pantryRows.push({
             id: `user_pantry-${++seq}`,
@@ -237,12 +240,7 @@ export function createFakeSupabase(initial: Session | null = null) {
             updated_at: new Date().toISOString(),
           });
         } else {
-          const conv = convertFakeUnit(qty, unit, String(existing.unit));
-          // Like the database (20261130031652): stock in another unit is never overwritten.
-          if (conv === null) {
-            return { data: null, error: { message: `unit "${unit}" cannot be converted to the stock unit "${String(existing.unit)}"`, code: '22023' } };
-          }
-          existing.quantity = Number(existing.quantity) + conv;
+          existing.quantity = Number(existing.quantity) + (convertFakeUnit(qty, unit, String(existing.unit)) ?? 0);
           existing.updated_at = new Date().toISOString();
         }
       }
@@ -265,13 +263,16 @@ export function createFakeSupabase(initial: Session | null = null) {
         const qty = Number(it.quantity);
         const unit = it.unit ? String(it.unit) : null;
         if (!ingId || !(qty > 0) || !unit) continue;
-        const idx = pantryRows.findIndex((r) => r.user_id === uid && r.ingredient_id === ingId);
+        const idx = pantryRows.findIndex(
+          (r) => r.user_id === uid && r.ingredient_id === ingId && convertFakeUnit(qty, unit, String(r.unit)) !== null,
+        );
         if (idx < 0) continue;
         const row = pantryRows[idx];
         const ded = convertFakeUnit(qty, unit, String(row.unit));
         if (ded !== null && ded > 0) {
-          if (Number(row.quantity) <= ded) pantryRows.splice(idx, 1);
-          else row.quantity = Number(row.quantity) - ded;
+          const left = Math.round((Number(row.quantity) - ded) * 10000) / 10000;
+          if (left <= 0) pantryRows.splice(idx, 1);
+          else row.quantity = left;
         }
       }
       return { data: null, error: null };
