@@ -16,6 +16,7 @@ describe('finish_catalog data script', () => {
     // An editor's own mapping.
     await admin(db, `insert into public.ingredient_nutrition (ingredient_id, basis, energy_kcal, protein_g, fat_g, carbs_g, sodium_mg, provider, external_id, mapping_status, verified_at)
       select id, 'per_100g', case slug when 'ca-rot' then 48 else 900 end, 0, 100, 0, 0, 'usda', '1', 'VERIFIED', now() from public.ingredients where slug in ('ca-rot', 'mo-nuoc')`);
+    await admin(db, `update public.ingredient_nutrition set external_id = '2258586', saturated_fat_g = 0.5 where energy_kcal = 48`);
     const recipe = async (slug, lard) => {
       await admin(db, `insert into public.recipes (slug, name, category_id, default_servings, status, published_at)
         select $1, $1, id, 2, 'published', now() from public.categories`, [slug]);
@@ -61,6 +62,11 @@ describe('finish_catalog data script', () => {
     assert.equal(row.default_servings, 10);
     assert.match(row.serving_note, /10 phần/);
     assert.ok(row.reason_codes.includes('estimated_input'));
+  });
+
+  it('fills only the blank secondary values', async () => {
+    const [row] = await admin(db, `select n.saturated_fat_g::float as sat, n.sugar_g::float as sugar from public.ingredient_nutrition n join public.ingredients i on i.id = n.ingredient_id where i.slug = 'ca-rot'`);
+    assert.deepEqual(row, { sat: 0.5, sugar: 4.74 });
   });
 
   it('leaves one row without an amount per spice in a pantry, and nothing else changed', async () => {

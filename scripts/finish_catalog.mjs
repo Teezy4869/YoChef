@@ -5,7 +5,7 @@
 //   node scripts/finish_catalog.mjs           # dry run: prints the SQL, writes nothing
 //   node scripts/finish_catalog.mjs --apply   # owner-approved write to v2
 //   ... --groups                              # only the pantry groups and spices
-//   ... --dishes                              # only the dishes in nutrition_dishes.json
+//   ... --nutrition                           # only the nutrition
 //
 // scripts/data/nutrition_estimates.json holds USDA SR Legacy values per 100 g (scaled to
 // the edible share where "note" says so) and grams per unit. The unit weights and the
@@ -113,8 +113,18 @@ from dish
 ${REPLACE_RESULT}
 `;
 
+const secondarySql = () => {
+  const { foods } = JSON.parse(readFileSync(new URL('./data/nutrition_secondary.json', import.meta.url), 'utf8'));
+  const keys = ['saturated_fat_g', 'fiber_g', 'sugar_g'];
+  return `
+update public.ingredient_nutrition n set ${keys.map((k) => `${k} = coalesce(n.${k}, (x.value ->> '${k}')::numeric)`).join(', ')}
+from jsonb_each(${json(foods)}) x
+where n.external_id = x.key and n.mapping_status = 'VERIFIED'
+  and (${keys.map((k) => `(n.${k} is null and x.value ? '${k}')`).join(' or ')});
+`;
+};
+
 export function buildSql() {
-  const data = JSON.parse(readFileSync(new URL('./data/nutrition_estimates.json', import.meta.url), 'utf8'));
   return `
 begin;
 
@@ -125,7 +135,14 @@ where r.id = ri.recipe_id and i.id = ri.ingredient_id and r.slug = '183-canh-bon
 update public.recipe_steps st set instruction = replace(st.instruction, ' (và hàn the nếu dùng)', '')
 from public.recipes r
 where r.id = st.recipe_id and r.slug = '183-canh-bong-ca-nau-tha' and st.instruction like '%(và hàn the nếu dùng)%';
+${nutritionSql()}
+commit;
+`;
+}
 
+function nutritionSql() {
+  const data = JSON.parse(readFileSync(new URL('./data/nutrition_estimates.json', import.meta.url), 'utf8'));
+  return `
 insert into public.ingredient_nutrition as n
   (ingredient_id, basis, energy_kcal, protein_g, fat_g, carbs_g, sodium_mg, saturated_fat_g, fiber_g, sugar_g,
    provider, external_id, description, data_type, preparation_state, source_version, retrieved_at, mapping_status, verified_at)
@@ -154,8 +171,7 @@ select i.id, x.unit, x.grams, 'Ước tính của nhóm YoChef', 'ước lượn
 from jsonb_to_recordset(${json(data.conversions)}) as x (ingredient text, unit text, grams numeric)
 join public.ingredients i on i.name = x.ingredient
 on conflict (ingredient_id, unit) do nothing;
-
-${servingsSql()}
+${secondarySql()}${servingsSql()}
 -- Public only when plausible as one serving: 50-1200 kcal, and not mostly deep-frying fat
 -- (the book lists the whole pot of oil). Everything else stays CALCULATED for the editors.
 with calc as (
@@ -175,13 +191,11 @@ select id, '2.0.0', case when ok then 'VERIFIED' else c ->> 'status' end, c -> '
        array(select (jsonb_array_elements_text(c -> 'excluded_optional'))::uuid), now(), case when ok then now() end
 from judged
 ${REPLACE_RESULT}
-${dishesSql()}
-commit;
-`;
+${dishesSql()}`;
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
-  const part = process.argv.includes('--groups') ? GROUPS_SQL : process.argv.includes('--dishes') ? servingsSql() + dishesSql() : null;
+  const part = process.argv.includes('--groups') ? GROUPS_SQL : process.argv.includes('--nutrition') ? nutritionSql() : null;
   const sql = part ? `begin;\n${part}commit;\n` : buildSql();
   if (!process.argv.includes('--apply')) {
     process.stdout.write(sql);
