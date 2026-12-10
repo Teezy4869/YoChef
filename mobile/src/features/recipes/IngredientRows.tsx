@@ -107,9 +107,15 @@ export function IngredientRows({
                       Thiếu
                     </AppText>
                   </View>
+                ) : av.status === "spice" ? (
+                  <AppText variant="caption" tone="muted">
+                    Gia vị, tự chuẩn bị
+                  </AppText>
                 ) : null}
 
-                {(av.status === "missing" || av.status === "insufficient") &&
+                {(av.status === "missing" ||
+                  av.status === "insufficient" ||
+                  av.status === "spice") &&
                 onAddMissing ? (
                   <Pressable
                     accessibilityRole="button"

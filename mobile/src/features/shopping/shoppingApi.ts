@@ -162,12 +162,16 @@ export function itemsFromLines(
   });
 }
 
-/** The recipe's ingredients at `servings`, rounded exactly as the recipe page shows them. */
+/** The recipe's ingredients except spices, at `servings`, rounded exactly as the recipe page shows them. */
 export function itemsFromRecipe(
   recipe: RecipeDetail,
   servings: number,
 ): NewItem[] {
-  return itemsFromLines(recipe.ingredients, recipe.defaultServings, servings);
+  return itemsFromLines(
+    recipe.ingredients.filter((i) => !i.isSpice),
+    recipe.defaultServings,
+    servings,
+  );
 }
 
 export function addRecipe(

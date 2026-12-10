@@ -159,6 +159,8 @@ export type IngredientLine = {
   /** Catalog ingredient; null when the detail row came without it. */
   ingredientId: string | null;
   name: string;
+  /** The user is expected to have spices: never missing, never added to a list in bulk. */
+  isSpice: boolean;
   /** null for "to taste" (vừa ăn); never 0. */
   quantity: number | null;
   unit: string | null;

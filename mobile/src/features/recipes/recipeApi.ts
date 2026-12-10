@@ -200,7 +200,7 @@ export function coverUrl(
 const DETAIL_SELECT =
   "id,slug,name,description,difficulty,default_servings,serving_basis,serving_note,prep_time_minutes,cook_time_minutes," +
   "cover_image_path,category:categories(slug,name),source:recipe_sources(title,compiler,publication_year,usage_note)," +
-  "recipe_ingredients(sort_order,quantity,unit,quantity_basis,preparation_note,quantity_note,is_optional,ingredient:ingredients(id,name))," +
+  "recipe_ingredients(sort_order,quantity,unit,quantity_basis,preparation_note,quantity_note,is_optional,ingredient:ingredients(id,name,pantry_group))," +
   "recipe_steps(step_number,instruction,timer_enabled,duration_seconds)";
 
 const QUANTITY_BASIS: readonly QuantityBasis[] = [
@@ -225,6 +225,7 @@ function toIngredient(r: Row): IngredientLine | null {
     sortOrder,
     ingredientId: asText(ingredient?.id),
     name,
+    isSpice: ingredient?.pantry_group === "spices",
     // "To taste" is always null; a stray 0 from bad data is unknown too.
     quantity: basis === "to_taste" || q === null || q <= 0 ? null : q,
     unit: asText(r.unit),

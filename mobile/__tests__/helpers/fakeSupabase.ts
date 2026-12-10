@@ -286,8 +286,8 @@ export function createFakeSupabase(initial: Session | null = null) {
       const owned = new Set((tables.user_pantry ?? []).filter((p) => p.user_id === uid).map((p) => p.ingredient_id));
       const matched = catalog.recipes
         .map((r) => {
-          const det = catalog.details[String(r.slug)] as { recipe_ingredients?: { is_optional?: boolean; ingredient?: { id?: string } }[] } | undefined;
-          const ings = det?.recipe_ingredients ?? [];
+          const det = catalog.details[String(r.slug)] as { recipe_ingredients?: { is_optional?: boolean; ingredient?: { id?: string; pantry_group?: string } }[] } | undefined;
+          const ings = (det?.recipe_ingredients ?? []).filter((i) => i.ingredient?.pantry_group !== 'spices');
           const req = [...new Set(ings.filter((i) => !i.is_optional).map((i) => i.ingredient?.id).filter(Boolean))];
           const pool = req.length > 0 ? req : [...new Set(ings.map((i) => i.ingredient?.id).filter(Boolean))];
           const hits = pool.filter((id) => owned.has(id));

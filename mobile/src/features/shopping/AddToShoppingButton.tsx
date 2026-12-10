@@ -51,7 +51,11 @@ export function AddToShoppingButton({
       triggerHaptic("success");
       setMessage({
         tone: "success",
-        text: `Đã thêm ${added.length} món vào danh sách đi chợ.`,
+        text:
+          `Đã thêm ${added.length} món vào danh sách đi chợ.` +
+          (recipe.ingredients.some((i) => i.isSpice)
+            ? " Gia vị bạn tự chuẩn bị nhé."
+            : ""),
       });
     } catch (e) {
       setMessage({

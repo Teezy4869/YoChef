@@ -78,7 +78,8 @@ export type IngredientAvailabilityStatus =
   | "insufficient"
   | "unverified"
   | "missing"
-  | "optional";
+  | "optional"
+  | "spice";
 
 export type IngredientAvailability = {
   line: IngredientLine;
@@ -342,6 +343,8 @@ export function checkRecipeAvailability(
     const pantryItem = line.ingredientId
       ? (byIng.get(line.ingredientId) ?? null)
       : null;
+
+    if (line.isSpice) return { line, status: "spice", neededQty, pantryItem };
 
     if (!pantryItem) {
       return {

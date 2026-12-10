@@ -222,6 +222,45 @@ describe('recipe availability, warning modal, home matching & cooking deduction'
   });
 });
 
+// Spices are assumed to be at home: never missing, left out of the bulk shopping export.
+describe('spices in a recipe', () => {
+  const line = (sort_order: number, quantity: number | null, unit: string | null, ingredient: Record<string, unknown>) => ({
+    sort_order, quantity, unit, quantity_basis: quantity === null ? 'to_taste' : 'book',
+    preparation_note: null, quantity_note: null, is_optional: false, ingredient,
+  });
+  const openSpiced = async () => {
+    const fake = setup([{ ingredient_id: ING_BEEF, quantity: 500, unit: 'g' }]);
+    fake.catalog.details['001-bo-ne'] = {
+      ...pantryRecipeDetail(),
+      recipe_ingredients: [
+        line(1, 300, 'g', { id: ING_BEEF, name: 'Thịt bò', pantry_group: 'meat_seafood' }),
+        line(2, 1, 'thìa cà phê', { id: ING_SALT, name: 'Muối', pantry_group: 'spices' }),
+      ],
+    };
+    fireEvent.press(await screen.findByRole('button', { name: /^Bò né\./ }));
+    await screen.findByText('Gia vị, tự chuẩn bị');
+    return fake;
+  };
+
+  it('does not warn about a missing spice before cooking', async () => {
+    await openSpiced();
+    expect(screen.queryByText('Thiếu')).toBeNull();
+    fireEvent.press(screen.getByRole('button', { name: 'Bắt đầu nấu' }));
+    await screen.findByTestId('cooking-mode');
+  });
+
+  it('leaves spices out of the bulk export but lets the user add one', async () => {
+    const fake = await openSpiced();
+    const labels = () => (fake.tables.shopping_list_items ?? []).map((i) => i.label);
+    fireEvent.press(screen.getByRole('button', { name: 'Thêm vào đi chợ (2 người)' }));
+    expect(await screen.findByText('Đã thêm 1 món vào danh sách đi chợ. Gia vị bạn tự chuẩn bị nhé.')).toBeTruthy();
+    expect(labels()).toEqual(['Thịt bò']);
+    fireEvent.press(screen.getByRole('button', { name: 'Thêm Muối vào đi chợ' }));
+    expect(await screen.findByText('Đã thêm "Muối" vào danh sách đi chợ.')).toBeTruthy();
+    expect(labels()).toEqual(['Thịt bò', 'Muối']);
+  });
+});
+
 // Fridge audit YC-INV-03/05/06: changing a unit converts, it never relabels.
 describe('pantry editor unit conversion', () => {
   const openEditor = async (label: string) => {
