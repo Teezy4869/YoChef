@@ -1,7 +1,7 @@
 // Nutrition admin data (4.3): USDA lookups through the nutrition-search Edge Function,
 // mappings and unit conversions through editor RPCs, recipe results calculated and
 // verified on the server (engine 2.0.0). Nothing becomes official before verification.
-import { errorMessage, type AdminClient } from './supabase';
+import { errorMessage, type AdminClient } from '@/lib/supabase';
 
 export const NUTRIENTS = [
   ['energy_kcal', 'Năng lượng', 'kcal'],

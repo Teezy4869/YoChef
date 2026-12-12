@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 
-import { useAdminAuth } from '@/auth/AdminAuth';
+import { useAdminAuth } from '@/features/auth/stores/AdminAuth';
 import { hasRole } from '@/lib/supabase';
 
-import { RecipeVideoSection } from './RecipeVideoSection';
+import { RecipeVideoSection } from '@/features/recipes/components/RecipeVideoSection';
 import {
   coverUrl,
   deleteRecipe,
@@ -25,7 +25,7 @@ import {
   type RecipeForm,
   type RecipeStatus,
   type StepLine,
-} from '@/lib/recipes';
+} from '@/features/recipes/api/recipes';
 
 const input = 'rounded border border-slate-300 px-2 py-1 text-sm';
 const btn = 'rounded px-3 py-1.5 text-sm font-medium disabled:opacity-50';

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-import { useAdminAuth } from '@/auth/AdminAuth';
+import { useAdminAuth } from '@/features/auth/stores/AdminAuth';
 import {
   addReviewRule,
   deleteReviewRule,
@@ -18,7 +18,7 @@ import {
   type ReportStatus,
   type ReviewRule,
   type ReviewRuleMode,
-} from '@/lib/moderation';
+} from '@/features/moderation/api/moderation';
 
 const STATUS_LABEL: Record<ContentStatus, string> = { pending: 'Chờ duyệt', approved: 'Đã duyệt', rejected: 'Đã từ chối' };
 const REPORT_LABEL: Record<ReportStatus, string> = { open: 'Mới', reviewing: 'Đang xem', resolved: 'Đã xử lý', dismissed: 'Bỏ qua' };

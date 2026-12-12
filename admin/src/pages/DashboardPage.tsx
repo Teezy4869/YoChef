@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-import { useAdminAuth } from '@/auth/AdminAuth';
+import { useAdminAuth } from '@/features/auth/stores/AdminAuth';
 import { hasRole } from '@/lib/supabase';
 
 type Card = { label: string; value: number | null };

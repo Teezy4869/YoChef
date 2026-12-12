@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 
-import { useAdminAuth } from '@/auth/AdminAuth';
+import { useAdminAuth } from '@/features/auth/stores/AdminAuth';
 import { errorMessage, ROLE_LABEL, type StaffRole } from '@/lib/supabase';
 
 type Person = { user_id: string; email: string; display_name: string | null; roles: StaffRole[] };

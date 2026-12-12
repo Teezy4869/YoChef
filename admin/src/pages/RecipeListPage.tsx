@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 
-import { useAdminAuth } from '@/auth/AdminAuth';
-import { listRecipes, PAGE, STATUS_LABEL, type ListRow, type RecipeStatus } from '@/lib/recipes';
+import { useAdminAuth } from '@/features/auth/stores/AdminAuth';
+import { listRecipes, PAGE, STATUS_LABEL, type ListRow, type RecipeStatus } from '@/features/recipes/api/recipes';
 
 /** Every recipe for editors (RLS), newest edit first, filtered by status and name. */
 export function RecipeListPage() {

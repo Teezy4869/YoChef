@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 
-import { useAdminAuth } from '@/auth/AdminAuth';
+import { useAdminAuth } from '@/features/auth/stores/AdminAuth';
 
 function Notice({ title, children }: { title: string; children: React.ReactNode }) {
   return (

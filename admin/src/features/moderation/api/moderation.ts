@@ -1,6 +1,6 @@
 // Moderation data for the admin (4.2). RLS lets moderators and super admins read
 // every comment, photo and report; only the RPCs change a status.
-import { errorMessage, type AdminClient } from './supabase';
+import { errorMessage, type AdminClient } from '@/lib/supabase';
 
 export type ContentTable = 'comments' | 'cooking_photos';
 export type ContentStatus = 'pending' | 'approved' | 'rejected';

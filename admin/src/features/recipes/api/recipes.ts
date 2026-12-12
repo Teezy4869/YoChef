@@ -1,7 +1,7 @@
 // Recipe CMS data (4.5). Editors read every status (RLS) and write only through
 // save_recipe / transition_recipe_status / delete_recipe. Covers go to
 // recipe-images as <slug>/cover-<time>.<ext>, never overwriting a file.
-import { errorMessage, type AdminClient } from './supabase';
+import { errorMessage, type AdminClient } from '@/lib/supabase';
 
 export type RecipeStatus = 'draft' | 'staged' | 'published' | 'archived';
 export type QuantityBasis = 'book' | 'editor_estimate' | 'to_taste';

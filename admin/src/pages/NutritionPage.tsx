@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 
-import { useAdminAuth } from '@/auth/AdminAuth';
+import { useAdminAuth } from '@/features/auth/stores/AdminAuth';
 import {
   calculate,
   findRecipes,
@@ -23,7 +23,7 @@ import {
   type IngredientRow,
   type PantryGroup,
   type RecipeResult,
-} from '@/lib/nutrition';
+} from '@/features/nutrition/api/nutrition';
 
 const input = 'rounded border border-slate-300 px-2 py-1 text-sm';
 const btn = 'rounded px-3 py-1.5 text-sm font-medium disabled:opacity-50';

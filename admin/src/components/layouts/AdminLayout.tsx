@@ -2,7 +2,7 @@ import { LogOut } from 'lucide-react';
 import { NavLink, Outlet } from 'react-router-dom';
 
 import type { AdminRoute } from '@/App';
-import { useAdminAuth } from '@/auth/AdminAuth';
+import { useAdminAuth } from '@/features/auth/stores/AdminAuth';
 import { hasRole, ROLE_LABEL } from '@/lib/supabase';
 
 export function AdminLayout({ routes }: { routes: AdminRoute[] }) {

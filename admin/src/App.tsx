@@ -1,8 +1,8 @@
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import type { ReactNode } from 'react';
 
-import { AdminAuthProvider, useAdminAuth } from '@/auth/AdminAuth';
-import { AdminLayout } from '@/layout/AdminLayout';
+import { AdminAuthProvider, useAdminAuth } from '@/features/auth/stores/AdminAuth';
+import { AdminLayout } from '@/components/layouts/AdminLayout';
 import { hasRole, type AdminClient, type StaffRole } from '@/lib/supabase';
 import { AuditLogPage } from '@/pages/AuditLogPage';
 import { DashboardPage } from '@/pages/DashboardPage';
