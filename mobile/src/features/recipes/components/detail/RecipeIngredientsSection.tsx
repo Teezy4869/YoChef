@@ -7,7 +7,6 @@ import { Banner } from "@/components/Banner";
 import { Button } from "@/components/Button";
 import type { IngredientAvailability } from "@/features/pantry/api/pantryApi";
 import { joinMeta } from "@/features/recipes/utils/format";
-import { IngredientRows } from "./IngredientRows";
 import { MAX_SERVINGS, MIN_SERVINGS } from "@/features/recipes/utils/servings";
 import type {
   IngredientLine,
@@ -17,6 +16,8 @@ import type {
 import { AddToShoppingButton } from "@/features/shopping/components/AddToShoppingButton";
 import { triggerHaptic } from "@/lib/haptics";
 import { colors, radius, shadows, spacing, touchTarget } from "@/theme/tokens";
+
+import { IngredientRows } from "./IngredientRows";
 
 const SERVING_BASIS_LABEL: Record<ServingBasis, string> = {
   book: "Khẩu phần theo sách",

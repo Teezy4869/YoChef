@@ -4,7 +4,6 @@ import { AppImage } from "@/components/AppImage";
 import { Button } from "@/components/Button";
 import { TextField } from "@/components/TextField";
 import { colors, radius, spacing } from "@/theme/tokens";
-
 import { CAPTION_MAX } from "@/features/community/api/cookingPhotosApi";
 import type { PhotoSource, PickedPhoto } from "@/features/community/utils/pickCookingPhoto";
 

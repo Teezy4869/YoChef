@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { getErrorMessage } from "@/lib/errors";
 import type { YoChefClient } from "@/lib/supabase";
-
 import { PAGE_SIZE, searchRecipes } from "@/features/recipes/api/recipeApi";
 import type { RecipeSummary, SearchFilters } from "@/features/recipes/types";
 

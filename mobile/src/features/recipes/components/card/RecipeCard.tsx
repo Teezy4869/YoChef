@@ -5,15 +5,15 @@ import type { RootStackParamList } from "@/app/navigation/types";
 import { useAuth } from "@/features/auth/stores/AuthProvider";
 import { useFavorites } from "@/features/favorites/stores/FavoritesProvider";
 import { triggerHaptic } from "@/lib/haptics";
-
 import { joinMeta, servingsLabel, timeLabel } from "@/features/recipes/utils/format";
-import { RecipeCardCompact } from "./RecipeCardCompact";
-import { RecipeCardDefault } from "./RecipeCardDefault";
 import {
   DIFFICULTY_LABEL,
   DIFFICULTY_TONE,
   type RecipeSummary,
 } from "@/features/recipes/types";
+
+import { RecipeCardCompact } from "./RecipeCardCompact";
+import { RecipeCardDefault } from "./RecipeCardDefault";
 
 /** Recipe summary card supporting default and compact layouts with favorite toggling. */
 export function RecipeCard({

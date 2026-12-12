@@ -3,8 +3,8 @@ import { useCallback, useMemo, useRef, useState } from "react";
 
 import { usePantry } from "@/features/pantry/hooks/usePantry";
 import { useSupabase } from "@/lib/supabase";
-
 import type { ShoppingSegment } from "@/features/shopping/components/ShoppingHeader";
+
 import { useShoppingList } from "./useShoppingList";
 
 /** Orchestrates shopping list + pantry state, tab focus reloads, and modal/segment UI state. */

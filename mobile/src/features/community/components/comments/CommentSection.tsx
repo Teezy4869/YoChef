@@ -16,7 +16,6 @@ import { getErrorMessage } from "@/lib/errors";
 import { triggerHaptic } from "@/lib/haptics";
 import { useSupabase } from "@/lib/supabase";
 import { colors, radius, spacing } from "@/theme/tokens";
-
 import {
   COMMENT_MAX,
   COMMENTS_PAGE,

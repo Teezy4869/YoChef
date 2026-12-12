@@ -1,40 +1,19 @@
-import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
-import {
-  DefaultTheme,
-  NavigationContainer,
-  type Theme,
-} from "@react-navigation/native";
+import { DefaultTheme, NavigationContainer, type Theme } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { AppIcon, type IconName } from "@/components/AppIcon";
 import { useAuth } from "@/features/auth/stores/AuthProvider";
 import { SignInScreen } from "@/features/auth/components/SignInScreen";
 import { SignUpScreen } from "@/features/auth/components/SignUpScreen";
-import { AccountScreen } from "@/screens/AccountScreen";
 import { CookingModeScreen } from "@/screens/CookingModeScreen";
-import { FavoritesScreen } from "@/screens/FavoritesScreen";
-import { HomeScreen } from "@/screens/HomeScreen";
 import { RecipeDetailScreen } from "@/screens/RecipeDetailScreen";
 import { SearchScreen } from "@/screens/SearchScreen";
-import { ShoppingScreen } from "@/screens/ShoppingScreen";
-import { colors, fonts, shadows } from "@/theme/tokens";
+import { colors, fonts } from "@/theme/tokens";
 
-import type { MainTabParamList, RootStackParamList } from "./types";
+import type { RootStackParamList } from "./types";
+import { MainTabs } from "./MainTabs";
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
-const Tab = createBottomTabNavigator<MainTabParamList>();
-
-const TAB_ICON: Record<
-  keyof MainTabParamList,
-  { active: IconName; idle: IconName }
-> = {
-  Home: { active: "compass", idle: "compass-outline" },
-  Favorites: { active: "heart", idle: "heart-outline" },
-  Shopping: { active: "basket", idle: "basket-outline" },
-  Account: { active: "person", idle: "person-outline" },
-};
 
 const navTheme: Theme = {
   ...DefaultTheme,
@@ -48,63 +27,6 @@ const navTheme: Theme = {
     notification: colors.primary,
   },
 };
-
-function MainTabs() {
-  const insets = useSafeAreaInsets();
-  const bottomPad = Math.max(insets.bottom, 4);
-
-  return (
-    <Tab.Navigator
-      screenOptions={({ route }) => ({
-        headerShown: false,
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.textMuted,
-        tabBarLabelPosition: "below-icon",
-        tabBarStyle: [
-          styles.tabBar,
-          {
-            height: 52 + bottomPad,
-            paddingTop: 4,
-            paddingBottom: bottomPad,
-          },
-        ],
-        tabBarItemStyle: styles.tabItem,
-        tabBarLabelStyle: styles.tabLabel,
-        tabBarIcon: ({ focused, color }) => {
-          const icons = TAB_ICON[route.name];
-          return (
-            <AppIcon
-              name={focused ? icons.active : icons.idle}
-              size={20}
-              color={color}
-            />
-          );
-        },
-      })}
-    >
-      <Tab.Screen
-        name="Home"
-        component={HomeScreen}
-        options={{ title: "Khám phá" }}
-      />
-      <Tab.Screen
-        name="Favorites"
-        component={FavoritesScreen}
-        options={{ title: "Yêu thích" }}
-      />
-      <Tab.Screen
-        name="Shopping"
-        component={ShoppingScreen}
-        options={{ title: "Chợ & Tủ" }}
-      />
-      <Tab.Screen
-        name="Account"
-        component={AccountScreen}
-        options={{ title: "Tài khoản" }}
-      />
-    </Tab.Navigator>
-  );
-}
 
 export function RootNavigator() {
   const { status } = useAuth();
@@ -182,21 +104,5 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: colors.background,
-  },
-  tabBar: {
-    backgroundColor: colors.surface,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-    ...shadows.card,
-  },
-  tabItem: {
-    justifyContent: "center",
-    paddingVertical: 0,
-  },
-  tabLabel: {
-    fontFamily: fonts.semibold,
-    fontSize: 11,
-    lineHeight: 14,
-    marginTop: 1,
   },
 });

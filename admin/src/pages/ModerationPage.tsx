@@ -13,35 +13,18 @@ import {
   toggleReviewRule,
   updateReport,
   type Content,
-  type ContentStatus,
   type Report,
   type ReportStatus,
   type ReviewRule,
   type ReviewRuleMode,
 } from '@/features/moderation/api/moderation';
+import { REPORT_LABEL, KIND } from '@/features/moderation/utils/labels';
+import { Preview } from '@/features/moderation/components/Preview';
 
-const STATUS_LABEL: Record<ContentStatus, string> = { pending: 'Chờ duyệt', approved: 'Đã duyệt', rejected: 'Đã từ chối' };
-const REPORT_LABEL: Record<ReportStatus, string> = { open: 'Mới', reviewing: 'Đang xem', resolved: 'Đã xử lý', dismissed: 'Bỏ qua' };
-const KIND: Record<Content['table'], string> = { comments: 'Bình luận', cooking_photos: 'Ảnh' };
 const OPEN: ReportStatus[] = ['open', 'reviewing'];
 const CLOSED: ReportStatus[] = ['resolved', 'dismissed'];
 const btn = 'rounded px-3 py-1.5 text-sm font-medium disabled:opacity-50';
 const messageOf = (e: unknown) => (e instanceof Error ? e.message : 'Có lỗi xảy ra.');
-
-function Preview({ c }: { c: Content | null }) {
-  if (!c) return <p className="text-sm text-slate-500">Nội dung đã bị xóa.</p>;
-  return (
-    <div className="flex flex-col gap-1">
-      <p className="text-xs text-slate-500">
-        {KIND[c.table]} của {c.authorName ?? 'người dùng YoChef'} · {STATUS_LABEL[c.status]}
-      </p>
-      {c.table === 'cooking_photos' ? (
-        c.url ? <img src={c.url} alt={c.text ?? 'Ảnh chờ duyệt'} className="max-h-48 w-auto rounded" /> : <p className="text-sm text-slate-500">Không tải được ảnh.</p>
-      ) : null}
-      {c.text ? <p className="whitespace-pre-wrap">{c.text}</p> : null}
-    </div>
-  );
-}
 
 const TAB_LABEL: Record<'queue' | 'reports' | 'rules', string> = {
   queue: 'Hàng chờ duyệt',

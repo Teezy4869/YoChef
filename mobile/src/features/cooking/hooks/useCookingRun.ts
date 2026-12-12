@@ -11,11 +11,12 @@ import {
 } from "@/features/cooking/utils/cookingSession";
 import { clampServings } from "@/features/recipes/utils/servings";
 import type { RecipeDetail } from "@/features/recipes/types";
+import { triggerHaptic } from "@/lib/haptics";
+import { useSupabase } from "@/lib/supabase";
+
 import { useCookingAlarm } from "./useCookingAlarm";
 import { useCookingTimerControls } from "./useCookingTimerControls";
 import { useStepTimers } from "./useStepTimers";
-import { triggerHaptic } from "@/lib/haptics";
-import { useSupabase } from "@/lib/supabase";
 
 /**
  * Coordinates an active cooking session: keep-awake, step navigation,

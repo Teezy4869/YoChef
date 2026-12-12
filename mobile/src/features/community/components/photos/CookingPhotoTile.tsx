@@ -5,10 +5,10 @@ import { AppImage } from "@/components/AppImage";
 import { AppText } from "@/components/AppText";
 import { Button } from "@/components/Button";
 import { colors, radius, spacing } from "@/theme/tokens";
-
-import type { LightboxPhoto } from "./CookingPhotoLightbox";
 import type { CookingPhoto } from "@/features/community/api/cookingPhotosApi";
 import { ReportButton } from "@/features/community/components/reports/ReportButton";
+
+import type { LightboxPhoto } from "./CookingPhotoLightbox";
 
 type CookingPhotoTileProps = {
   photo: CookingPhoto;

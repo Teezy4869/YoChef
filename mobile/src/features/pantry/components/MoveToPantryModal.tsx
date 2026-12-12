@@ -12,7 +12,6 @@ import type { ShoppingItem } from "@/features/shopping/api/shoppingApi";
 import { triggerHaptic } from "@/lib/haptics";
 import { useSupabase } from "@/lib/supabase";
 import { colors, radius, spacing, touchTarget } from "@/theme/tokens";
-
 import {
   addOrMergePantryItems,
   availableUnitsFor,

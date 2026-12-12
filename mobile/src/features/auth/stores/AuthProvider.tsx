@@ -11,7 +11,6 @@ import {
 import { AppState, Platform } from "react-native";
 
 import { useSupabase } from "@/lib/supabase";
-
 import { authErrorMessage } from "@/features/auth/utils/authErrors";
 import { normalizeEmail } from "@/features/auth/utils/validation";
 

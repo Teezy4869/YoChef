@@ -3,7 +3,6 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 
 import { useAdminAuth } from '@/features/auth/stores/AdminAuth';
 import { hasRole } from '@/lib/supabase';
-
 import { RecipeVideoSection } from '@/features/recipes/components/RecipeVideoSection';
 import {
   coverUrl,
@@ -26,20 +25,11 @@ import {
   type RecipeStatus,
   type StepLine,
 } from '@/features/recipes/api/recipes';
+import { Field } from '@/features/recipes/components/Field';
 
 const input = 'rounded border border-slate-300 px-2 py-1 text-sm';
 const btn = 'rounded px-3 py-1.5 text-sm font-medium disabled:opacity-50';
 const messageOf = (e: unknown) => (e instanceof Error ? e.message : 'Có lỗi xảy ra.');
-
-function Field({ label, error, children }: { label: string; error?: string; children: React.ReactNode }) {
-  return (
-    <label className="flex flex-col gap-1 text-sm">
-      {label}
-      {children}
-      {error ? <span className="text-xs text-red-700">{error}</span> : null}
-    </label>
-  );
-}
 
 function move<T>(list: T[], from: number, to: number): T[] {
   if (to < 0 || to >= list.length) return list;

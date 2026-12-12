@@ -20,7 +20,6 @@ import { DEFAULT_ERROR_MESSAGE } from "@/lib/errors";
 import { triggerHaptic } from "@/lib/haptics";
 import { useSupabase } from "@/lib/supabase";
 import { colors, radius, shadows, spacing } from "@/theme/tokens";
-
 import { pickAvatar } from "@/features/profile/utils/pickAvatar";
 import {
   avatarPublicUrl,

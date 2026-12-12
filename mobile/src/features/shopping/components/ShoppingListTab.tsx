@@ -10,11 +10,11 @@ import { NoticeModal } from "@/components/NoticeModal";
 import { MoveToPantryModal } from "@/features/pantry/components/MoveToPantryModal";
 import { triggerHaptic } from "@/lib/haptics";
 import { colors, radius, shadows, spacing, touchTarget } from "@/theme/tokens";
-
 import type { ShoppingItem } from "@/features/shopping/api/shoppingApi";
+import type { useShoppingList } from "@/features/shopping/hooks/useShoppingList";
+
 import { ShoppingAddModal } from "./ShoppingAddModal";
 import { ShoppingItemRow } from "./ShoppingItemRow";
-import type { useShoppingList } from "@/features/shopping/hooks/useShoppingList";
 
 type ShoppingListState = ReturnType<typeof useShoppingList>;
 

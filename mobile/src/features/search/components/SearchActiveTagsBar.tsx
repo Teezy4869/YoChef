@@ -3,7 +3,6 @@ import { Pressable, ScrollView, StyleSheet } from "react-native";
 import { AppIcon } from "@/components/AppIcon";
 import { AppText } from "@/components/AppText";
 import { colors, radius, spacing } from "@/theme/tokens";
-
 import type { ActiveTag } from "@/features/search/utils/searchTags";
 
 interface SearchActiveTagsBarProps {

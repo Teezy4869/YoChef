@@ -9,7 +9,6 @@ import { Button } from "@/components/Button";
 import { Screen } from "@/components/Screen";
 import { TextField } from "@/components/TextField";
 import { colors, radius, shadows, spacing } from "@/theme/tokens";
-
 import { useAuth } from "@/features/auth/stores/AuthProvider";
 import { hasErrors, validateSignIn, type SignInErrors } from "@/features/auth/utils/validation";
 

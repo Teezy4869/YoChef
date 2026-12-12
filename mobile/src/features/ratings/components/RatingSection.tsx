@@ -13,7 +13,6 @@ import { getErrorMessage } from "@/lib/errors";
 import { triggerHaptic } from "@/lib/haptics";
 import { useSupabase } from "@/lib/supabase";
 import { colors, radius, spacing, touchTarget } from "@/theme/tokens";
-
 import {
   fetchMyScore,
   fetchRatingSummary,

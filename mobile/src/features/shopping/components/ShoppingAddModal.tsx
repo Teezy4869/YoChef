@@ -6,7 +6,6 @@ import { Button } from "@/components/Button";
 import { TextField } from "@/components/TextField";
 import { triggerHaptic } from "@/lib/haptics";
 import { spacing } from "@/theme/tokens";
-
 import type { ManualErrors, ManualInput } from "@/features/shopping/api/shoppingApi";
 
 type ShoppingAddModalProps = {

@@ -11,7 +11,6 @@ import {
   shadows,
   spacing,
 } from "@/theme/tokens";
-
 import type { RecipeSummary } from "@/features/recipes/types";
 
 type RecipeCardDefaultProps = {

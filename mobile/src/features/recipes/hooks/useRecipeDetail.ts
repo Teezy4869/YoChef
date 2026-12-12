@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 
 import type { YoChefClient } from "@/lib/supabase";
-
 import { fetchRecipeDetail, RecipeError } from "@/features/recipes/api/recipeApi";
 import type { RecipeDetail } from "@/features/recipes/types";
 

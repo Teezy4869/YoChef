@@ -6,15 +6,16 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { RootStackParamList } from "@/app/navigation/types";
 import { NoticeModal } from "@/components/NoticeModal";
 import { timeLabel } from "@/features/recipes/utils/format";
+import type { RecipeDetail } from "@/features/recipes/types";
+import { useRecipeDetailScreen } from "@/features/recipes/hooks/useRecipeDetailScreen";
+import { colors, spacing } from "@/theme/tokens";
+
 import { MissingIngredientsModal } from "./MissingIngredientsModal";
 import { RecipeDetailFooter } from "./RecipeDetailFooter";
 import { RecipeDetailHeader } from "./RecipeDetailHeader";
 import { RecipeIngredientsSection } from "./RecipeIngredientsSection";
 import { RecipeStepsSection } from "./RecipeStepsSection";
 import { RecipeStickyCookBar } from "./RecipeStickyCookBar";
-import type { RecipeDetail } from "@/features/recipes/types";
-import { useRecipeDetailScreen } from "@/features/recipes/hooks/useRecipeDetailScreen";
-import { colors, spacing } from "@/theme/tokens";
 
 type Props = {
   recipe: RecipeDetail;

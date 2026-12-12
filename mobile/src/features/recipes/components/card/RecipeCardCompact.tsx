@@ -10,7 +10,6 @@ import {
   shadows,
   spacing,
 } from "@/theme/tokens";
-
 import type { Difficulty, RecipeSummary } from "@/features/recipes/types";
 
 type RecipeCardCompactProps = {

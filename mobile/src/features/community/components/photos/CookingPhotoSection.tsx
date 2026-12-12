@@ -13,12 +13,6 @@ import { getErrorMessage } from "@/lib/errors";
 import { triggerHaptic } from "@/lib/haptics";
 import { useSupabase } from "@/lib/supabase";
 import { colors, spacing } from "@/theme/tokens";
-
-import { CookingPhotoComposer } from "./CookingPhotoComposer";
-import {
-  CookingPhotoLightbox,
-  type LightboxPhoto,
-} from "./CookingPhotoLightbox";
 import {
   addCookingPhoto,
   deleteCookingPhoto,
@@ -26,12 +20,18 @@ import {
   PHOTOS_PAGE,
   type CookingPhoto,
 } from "@/features/community/api/cookingPhotosApi";
-import { CookingPhotoTile } from "./CookingPhotoTile";
 import {
   pickCookingPhoto,
   type PhotoSource,
   type PickedPhoto,
 } from "@/features/community/utils/pickCookingPhoto";
+
+import { CookingPhotoComposer } from "./CookingPhotoComposer";
+import {
+  CookingPhotoLightbox,
+  type LightboxPhoto,
+} from "./CookingPhotoLightbox";
+import { CookingPhotoTile } from "./CookingPhotoTile";
 
 type Loaded = {
   key: string;

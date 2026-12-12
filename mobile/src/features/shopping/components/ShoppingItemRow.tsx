@@ -4,7 +4,6 @@ import { AppIcon } from "@/components/AppIcon";
 import { AppText } from "@/components/AppText";
 import { formatQuantity } from "@/features/recipes/utils/servings";
 import { colors, radius, spacing, touchTarget } from "@/theme/tokens";
-
 import type { ShoppingItem } from "@/features/shopping/api/shoppingApi";
 
 /** "500 g", "2⅓ quả", or "" when the quantity is unknown. */

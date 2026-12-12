@@ -19,7 +19,6 @@ import {
 } from "@/features/recipes/types";
 import { useSupabase } from "@/lib/supabase";
 import { useDebouncedValue } from "@/lib/useDebouncedValue";
-
 import {
   addSearchHistory,
   clearSearchHistory,
@@ -27,6 +26,7 @@ import {
   removeSearchHistory,
 } from "@/features/search/utils/searchHistory";
 import { buildActiveTags } from "@/features/search/utils/searchTags";
+
 import {
   countActiveAdvancedFilters,
   hasAnyAdvancedCriteria,

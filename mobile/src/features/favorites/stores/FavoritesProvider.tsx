@@ -12,7 +12,6 @@ import { useAuth } from "@/features/auth/stores/AuthProvider";
 import type { RecipeSummary } from "@/features/recipes/types";
 import { getErrorMessage } from "@/lib/errors";
 import { useSupabase } from "@/lib/supabase";
-
 import { addFavorite, fetchFavorites, removeFavorite } from "@/features/favorites/api/favoritesApi";
 
 export type FavoritesValue = {

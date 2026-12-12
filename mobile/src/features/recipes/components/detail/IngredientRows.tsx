@@ -1,17 +1,14 @@
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import { AppIcon } from "@/components/AppIcon";
 import { AppText } from "@/components/AppText";
-import {
-  pantryTopUp,
-  stockText,
-  type IngredientAvailability,
-} from "@/features/pantry/api/pantryApi";
+import { pantryTopUp, stockText, type IngredientAvailability } from "@/features/pantry/api/pantryApi";
 import { colors, radius, spacing } from "@/theme/tokens";
-
 import { joinMeta } from "@/features/recipes/utils/format";
 import { quantityText } from "@/features/recipes/utils/servings";
 import type { IngredientLine } from "@/features/recipes/types";
+
+import { AddChip } from "./AddChip";
 
 /** Ingredient list scaled to `servings`. Shared by the detail and cooking screens. */
 export function IngredientRows({
@@ -153,39 +150,6 @@ export function IngredientRows({
   );
 }
 
-function AddChip({
-  title,
-  label,
-  added = false,
-  onPress,
-}: {
-  title: string;
-  label: string;
-  added?: boolean;
-  onPress: () => void;
-}) {
-  const tone = added ? "success" : "primary";
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={added ? `${label}, đã thêm` : label}
-      accessibilityState={{ disabled: added }}
-      disabled={added}
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.addBtn,
-        added ? styles.addBtnDone : null,
-        pressed ? styles.addBtnPressed : null,
-      ]}
-    >
-      <AppIcon name={added ? "checkmark" : "add"} size={14} tone={tone} />
-      <AppText variant="caption" tone={tone} style={styles.addBtnText}>
-        {added ? "Đã thêm" : title}
-      </AppText>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
   list: { gap: spacing.xs },
   row: { gap: spacing.xs, paddingVertical: spacing.sm },
@@ -214,18 +178,4 @@ const styles = StyleSheet.create({
   },
   badgeOk: { backgroundColor: colors.successSoft },
   badgeWarn: { backgroundColor: colors.primarySoft },
-  addBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.xxs,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xxs + 1,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: colors.primary,
-    backgroundColor: colors.surface,
-  },
-  addBtnDone: { borderColor: colors.success },
-  addBtnPressed: { backgroundColor: colors.primarySoft },
-  addBtnText: { fontWeight: "600" },
 });

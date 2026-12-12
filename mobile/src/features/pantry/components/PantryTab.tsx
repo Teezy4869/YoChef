@@ -10,7 +10,6 @@ import { ListRowSkeleton } from "@/components/Skeleton";
 import { TextField } from "@/components/TextField";
 import { useSupabase } from "@/lib/supabase";
 import { colors, radius, shadows, spacing, touchTarget } from "@/theme/tokens";
-
 import {
   fetchCatalogIngredients,
   fetchUnitConversions,
@@ -22,10 +21,11 @@ import {
   type PantryGroup,
   type PantryItem,
 } from "@/features/pantry/api/pantryApi";
-import { PantryAddModal } from "./PantryAddModal";
-import { PantryEditModal } from "./PantryEditModal";
 import type { IngredientFactors } from "@/features/pantry/utils/units";
 import type { usePantry } from "@/features/pantry/hooks/usePantry";
+
+import { PantryAddModal } from "./PantryAddModal";
+import { PantryEditModal } from "./PantryEditModal";
 
 type PantryState = ReturnType<typeof usePantry>;
 

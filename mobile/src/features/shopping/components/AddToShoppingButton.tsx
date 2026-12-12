@@ -13,7 +13,6 @@ import type { RecipeDetail } from "@/features/recipes/types";
 import { triggerHaptic } from "@/lib/haptics";
 import { useSupabase } from "@/lib/supabase";
 import { spacing } from "@/theme/tokens";
-
 import { addRecipe } from "@/features/shopping/api/shoppingApi";
 
 /** Adds the recipe's ingredients, at the servings on screen, to the shopping list; those kept without an amount leave the pantry. */

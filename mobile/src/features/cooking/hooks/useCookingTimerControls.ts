@@ -6,8 +6,9 @@ import {
   remainingSeconds,
 } from "@/features/cooking/utils/timer";
 import type { RecipeStep } from "@/features/recipes/types";
-import type { useStepTimers } from "./useStepTimers";
 import { triggerHaptic } from "@/lib/haptics";
+
+import type { useStepTimers } from "./useStepTimers";
 
 type StepTimers = ReturnType<typeof useStepTimers>;
 
