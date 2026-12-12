@@ -5,24 +5,24 @@ import type { RootStackScreenProps } from "@/app/navigation/types";
 import { Button } from "@/components/Button";
 import { EmptyState } from "@/components/EmptyState";
 import { Screen } from "@/components/Screen";
-import { DeductPantryModal } from "@/features/pantry/DeductPantryModal";
-import { CookingCompleteModal } from "@/features/cooking/CookingCompleteModal";
-import { CookingHeader } from "@/features/cooking/CookingHeader";
-import { CookingIngredientsSheet } from "@/features/cooking/CookingIngredientsSheet";
-import { CookingNavBar } from "@/features/cooking/CookingNavBar";
-import { CookingStepView } from "@/features/cooking/CookingStepView";
-import { ResumeSessionPrompt } from "@/features/cooking/ResumeSessionPrompt";
-import { StepTimersBar } from "@/features/cooking/StepTimersBar";
-import { useCookingRun } from "@/features/cooking/useCookingRun";
+import { DeductPantryModal } from "@/features/pantry/components/DeductPantryModal";
+import { CookingCompleteModal } from "@/features/cooking/components/CookingCompleteModal";
+import { CookingHeader } from "@/features/cooking/components/CookingHeader";
+import { CookingIngredientsSheet } from "@/features/cooking/components/CookingIngredientsSheet";
+import { CookingNavBar } from "@/features/cooking/components/CookingNavBar";
+import { CookingStepView } from "@/features/cooking/components/CookingStepView";
+import { ResumeSessionPrompt } from "@/features/cooking/components/ResumeSessionPrompt";
+import { StepTimersBar } from "@/features/cooking/components/StepTimersBar";
+import { useCookingRun } from "@/features/cooking/hooks/useCookingRun";
 import {
   clearSession,
   FRESH_SESSION,
   loadSession,
   type CookingSession,
-} from "@/features/cooking/cookingSession";
-import { TimerEditModal } from "@/features/cooking/TimerEditModal";
+} from "@/features/cooking/utils/cookingSession";
+import { TimerEditModal } from "@/features/cooking/components/TimerEditModal";
 import type { RecipeDetail } from "@/features/recipes/types";
-import { useRecipeDetail } from "@/features/recipes/useRecipeDetail";
+import { useRecipeDetail } from "@/features/recipes/hooks/useRecipeDetail";
 import { useSupabase } from "@/lib/supabase";
 import { colors, spacing } from "@/theme/tokens";
 

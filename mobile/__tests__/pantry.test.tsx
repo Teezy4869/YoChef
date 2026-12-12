@@ -6,9 +6,9 @@ import {
   checkRecipeAvailability,
   convertPantryQty,
   type PantryItem,
-} from '@/features/pantry/pantryApi';
+} from '@/features/pantry/api/pantryApi';
 
-import { parseRecipeDetail } from '@/features/recipes/recipeApi';
+import { parseRecipeDetail } from '@/features/recipes/api/recipeApi';
 import { colors } from '@/theme/tokens';
 
 import { createFakeSupabase, fakeSession } from './helpers/fakeSupabase';

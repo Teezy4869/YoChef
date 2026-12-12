@@ -9,9 +9,9 @@ import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppIcon, type IconName } from "@/components/AppIcon";
-import { useAuth } from "@/features/auth/AuthProvider";
-import { SignInScreen } from "@/features/auth/SignInScreen";
-import { SignUpScreen } from "@/features/auth/SignUpScreen";
+import { useAuth } from "@/features/auth/stores/AuthProvider";
+import { SignInScreen } from "@/features/auth/components/SignInScreen";
+import { SignUpScreen } from "@/features/auth/components/SignUpScreen";
 import { AccountScreen } from "@/screens/AccountScreen";
 import { CookingModeScreen } from "@/screens/CookingModeScreen";
 import { FavoritesScreen } from "@/screens/FavoritesScreen";

@@ -4,9 +4,9 @@ import type { RootStackScreenProps } from "@/app/navigation/types";
 import { Button } from "@/components/Button";
 import { EmptyState } from "@/components/EmptyState";
 import { Screen } from "@/components/Screen";
-import { coverUrl } from "@/features/recipes/recipeApi";
-import { RecipeDetailView } from "@/features/recipes/RecipeDetailView";
-import { useRecipeDetail } from "@/features/recipes/useRecipeDetail";
+import { coverUrl } from "@/features/recipes/api/recipeApi";
+import { RecipeDetailView } from "@/features/recipes/components/detail/RecipeDetailView";
+import { useRecipeDetail } from "@/features/recipes/hooks/useRecipeDetail";
 import { useSupabase } from "@/lib/supabase";
 import { colors } from "@/theme/tokens";
 

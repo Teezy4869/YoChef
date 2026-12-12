@@ -2,12 +2,12 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 
 import App from '@/app/App';
 import { initialsOf } from '@/components/Avatar';
-import { pickAvatar } from '@/features/profile/pickAvatar';
-import { blankToNull, replaceAvatar, resolveAvatarMime } from '@/features/profile/profileApi';
+import { pickAvatar } from '@/features/profile/utils/pickAvatar';
+import { blankToNull, replaceAvatar, resolveAvatarMime } from '@/features/profile/api/profileApi';
 
 import { createFakeSupabase, fakeSession } from './helpers/fakeSupabase';
 
-jest.mock('@/features/profile/pickAvatar', () => ({ pickAvatar: jest.fn() }));
+jest.mock('@/features/profile/utils/pickAvatar', () => ({ pickAvatar: jest.fn() }));
 const mockedPick = pickAvatar as jest.MockedFunction<typeof pickAvatar>;
 
 const ENV = { url: 'https://bdhphjwhagygbwtfhhxn.supabase.co', key: 'sb_publishable_test' };

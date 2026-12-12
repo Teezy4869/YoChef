@@ -1,8 +1,8 @@
 import { cleanupAsync, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 
 import App from '@/app/App';
-import { itemsFromRecipe, parseManual } from '@/features/shopping/shoppingApi';
-import { parseRecipeDetail } from '@/features/recipes/recipeApi';
+import { itemsFromRecipe, parseManual } from '@/features/shopping/api/shoppingApi';
+import { parseRecipeDetail } from '@/features/recipes/api/recipeApi';
 
 import { createFakeSupabase, fakeSession } from './helpers/fakeSupabase';
 import { detailRow } from './helpers/recipeFixtures';

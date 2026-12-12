@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { Linking } from 'react-native';
 
 import App from '@/app/App';
-import { fetchRecipeVideo } from '@/features/videos/VideoButton';
+import { fetchRecipeVideo } from '@/features/videos/components/VideoButton';
 
 import { createFakeSupabase } from './helpers/fakeSupabase';
 import { detailRow } from './helpers/recipeFixtures';

@@ -1,13 +1,13 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 
 import App from "@/app/App";
-import { searchRecipesAdvanced } from "@/features/recipes/recipeApi";
+import { searchRecipesAdvanced } from "@/features/recipes/api/recipeApi";
 import {
   addSearchHistory,
   clearSearchHistory,
   loadSearchHistory,
   removeSearchHistory,
-} from "@/features/search/searchHistory";
+} from "@/features/search/utils/searchHistory";
 import { EMPTY_ADVANCED_FILTERS } from "@/features/recipes/types";
 
 import { createFakeSupabase, fakeSession } from "./helpers/fakeSupabase";

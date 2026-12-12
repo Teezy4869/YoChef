@@ -1,6 +1,6 @@
 import { SignInPrompt } from "@/components/SignInPrompt";
-import { useAuth } from "@/features/auth/AuthProvider";
-import { ProfileView } from "@/features/profile/ProfileView";
+import { useAuth } from "@/features/auth/stores/AuthProvider";
+import { ProfileView } from "@/features/profile/components/ProfileView";
 
 export function AccountScreen() {
   const { status, session } = useAuth();

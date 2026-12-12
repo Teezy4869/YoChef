@@ -5,14 +5,14 @@ import { EmptyState } from "@/components/EmptyState";
 import { Screen } from "@/components/Screen";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { ListRowSkeleton } from "@/components/Skeleton";
-import { useAuth } from "@/features/auth/AuthProvider";
-import { PantryTab } from "@/features/pantry/PantryTab";
-import { ShoppingHeader } from "@/features/shopping/ShoppingHeader";
-import { ShoppingListTab } from "@/features/shopping/ShoppingListTab";
-import { useShoppingScreen } from "@/features/shopping/useShoppingScreen";
+import { useAuth } from "@/features/auth/stores/AuthProvider";
+import { PantryTab } from "@/features/pantry/components/PantryTab";
+import { ShoppingHeader } from "@/features/shopping/components/ShoppingHeader";
+import { ShoppingListTab } from "@/features/shopping/components/ShoppingListTab";
+import { useShoppingScreen } from "@/features/shopping/hooks/useShoppingScreen";
 import { colors } from "@/theme/tokens";
 
-export { itemQuantity } from "@/features/shopping/ShoppingItemRow";
+export { itemQuantity } from "@/features/shopping/components/ShoppingItemRow";
 
 export function ShoppingScreen() {
   const { status, session } = useAuth();

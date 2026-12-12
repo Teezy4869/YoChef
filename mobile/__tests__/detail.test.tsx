@@ -1,9 +1,9 @@
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
 
 import App from '@/app/App';
-import { formatClock, formatSeconds } from '@/features/recipes/format';
-import { parseRecipeDetail } from '@/features/recipes/recipeApi';
-import { clampServings, formatQuantity, quantityText, roundQuantity, scaleQuantity } from '@/features/recipes/servings';
+import { formatClock, formatSeconds } from '@/features/recipes/utils/format';
+import { parseRecipeDetail } from '@/features/recipes/api/recipeApi';
+import { clampServings, formatQuantity, quantityText, roundQuantity, scaleQuantity } from '@/features/recipes/utils/servings';
 
 import { createFakeSupabase } from './helpers/fakeSupabase';
 import { detailRow } from './helpers/recipeFixtures';

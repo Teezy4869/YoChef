@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 
 import App from '@/app/App';
-import { formatAverage, saveScore } from '@/features/ratings/ratingsApi';
+import { formatAverage, saveScore } from '@/features/ratings/api/ratingsApi';
 
 import { createFakeSupabase, fakeSession } from './helpers/fakeSupabase';
 import { detailRow } from './helpers/recipeFixtures';

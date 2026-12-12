@@ -8,10 +8,10 @@ import { EmptyState } from "@/components/EmptyState";
 import { Screen } from "@/components/Screen";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { RecipeListSkeleton } from "@/components/Skeleton";
-import { useAuth } from "@/features/auth/AuthProvider";
-import { useFavorites } from "@/features/favorites/FavoritesProvider";
-import { coverUrl } from "@/features/recipes/recipeApi";
-import { RecipeCard } from "@/features/recipes/RecipeCard";
+import { useAuth } from "@/features/auth/stores/AuthProvider";
+import { useFavorites } from "@/features/favorites/stores/FavoritesProvider";
+import { coverUrl } from "@/features/recipes/api/recipeApi";
+import { RecipeCard } from "@/features/recipes/components/card/RecipeCard";
 import { useSupabase } from "@/lib/supabase";
 import { colors, spacing } from "@/theme/tokens";
 

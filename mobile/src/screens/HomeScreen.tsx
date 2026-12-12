@@ -2,10 +2,10 @@ import { StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import type { MainTabScreenProps } from "@/app/navigation/types";
-import { HomeFeedBody } from "@/features/home/HomeFeedBody";
-import { HomeFilterHeader } from "@/features/home/HomeFilterHeader";
-import { HomeTopBar } from "@/features/home/HomeTopBar";
-import { useHomeScreen } from "@/features/home/useHomeScreen";
+import { HomeFeedBody } from "@/features/home/components/HomeFeedBody";
+import { HomeFilterHeader } from "@/features/home/components/HomeFilterHeader";
+import { HomeTopBar } from "@/features/home/components/HomeTopBar";
+import { useHomeScreen } from "@/features/home/hooks/useHomeScreen";
 import { colors } from "@/theme/tokens";
 
 export const SEARCH_DEBOUNCE_MS = 350;

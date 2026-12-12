@@ -4,7 +4,7 @@ import { useKeepAwake } from 'expo-keep-awake';
 import { Vibration } from 'react-native';
 
 import App from '@/app/App';
-import { parseSession, SESSION_TTL_MS, sessionKey } from '@/features/cooking/cookingSession';
+import { parseSession, SESSION_TTL_MS, sessionKey } from '@/features/cooking/utils/cookingSession';
 import {
   adjustRemaining,
   IDLE,
@@ -14,7 +14,7 @@ import {
   setRemaining,
   settle,
   start,
-} from '@/features/cooking/timer';
+} from '@/features/cooking/utils/timer';
 
 import { createFakeSupabase } from './helpers/fakeSupabase';
 import { detailRow } from './helpers/recipeFixtures';

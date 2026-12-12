@@ -1,13 +1,13 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 
 import App from '@/app/App';
-import { cleanCaption } from '@/features/community/cookingPhotosApi';
-import { pickCookingPhoto } from '@/features/community/pickCookingPhoto';
+import { cleanCaption } from '@/features/community/api/cookingPhotosApi';
+import { pickCookingPhoto } from '@/features/community/utils/pickCookingPhoto';
 
 import { createFakeSupabase, fakeSession } from './helpers/fakeSupabase';
 import { detailRow } from './helpers/recipeFixtures';
 
-jest.mock('@/features/community/pickCookingPhoto', () => ({ pickCookingPhoto: jest.fn() }));
+jest.mock('@/features/community/utils/pickCookingPhoto', () => ({ pickCookingPhoto: jest.fn() }));
 const mockedPick = pickCookingPhoto as jest.MockedFunction<typeof pickCookingPhoto>;
 let bytes = 1024;
 globalThis.fetch = jest.fn(async () => ({ arrayBuffer: async () => new ArrayBuffer(bytes) })) as unknown as typeof fetch;

@@ -66,7 +66,7 @@ PantryTab / MoveToPantryModal / DeductPantryModal / RecipeDetail (IngredientRows
 
 ## 5. Thiết kế quy đổi (đã cài)
 
-Nguồn duy nhất phía app: `mobile/src/features/pantry/units.ts`. Phía server: `public.convert_pantry_qty` (`20261130031652`). Test `supabase/tests/pantry_units.test.mjs` so cả hai trên mọi cặp đơn vị và nhiều lượng (kể cả NFD, chữ hoa, đơn vị đếm, chuỗi rỗng, 0, số âm, NaN, Infinity).
+Nguồn duy nhất phía app: `mobile/src/features/pantry/utils/units.ts`. Phía server: `public.convert_pantry_qty` (`20261130031652`). Test `supabase/tests/pantry_units.test.mjs` so cả hai trên mọi cặp đơn vị và nhiều lượng (kể cả NFD, chữ hoa, đơn vị đếm, chuỗi rỗng, 0, số âm, NaN, Infinity).
 
 **Quy ước đo:**
 

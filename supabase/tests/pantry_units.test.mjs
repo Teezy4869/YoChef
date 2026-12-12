@@ -1,6 +1,6 @@
 // The database and the app must convert pantry units the same way: the server
 // merges and deducts with public.convert_pantry_qty, the app checks stock and
-// edits quantities with mobile/src/features/pantry/units.ts. Every unit pair and
+// edits quantities with mobile/src/features/pantry/utils/units.ts. Every unit pair and
 // a range of amounts is compared. Run: npm run test:db
 import assert from 'node:assert/strict';
 import { dirname, join } from 'node:path';
@@ -11,7 +11,7 @@ import { as, createDatabase } from './harness.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 // Node strips the TypeScript types; units.ts has no imports on purpose.
-const units = await import(pathToFileURL(join(here, '..', '..', 'mobile', 'src', 'features', 'pantry', 'units.ts')).href);
+const units = await import(pathToFileURL(join(here, '..', '..', 'mobile', 'src', 'features', 'pantry', 'utils', 'units.ts')).href);
 
 const USER = '11111111-1111-4111-8111-111111111111';
 let db;

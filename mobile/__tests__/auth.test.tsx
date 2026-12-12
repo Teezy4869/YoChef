@@ -1,8 +1,8 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 import App from '@/app/App';
-import { authErrorMessage, NETWORK_ERROR } from '@/features/auth/authErrors';
-import { validateSignUp } from '@/features/auth/validation';
+import { authErrorMessage, NETWORK_ERROR } from '@/features/auth/utils/authErrors';
+import { validateSignUp } from '@/features/auth/utils/validation';
 
 import { createFakeSupabase, fakeSession } from './helpers/fakeSupabase';
 

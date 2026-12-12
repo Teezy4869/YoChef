@@ -1,9 +1,9 @@
-import { convertPantryQty } from '@/features/pantry/pantryApi';
+import { convertPantryQty } from '@/features/pantry/api/pantryApi';
 import {
   convertQuantity,
   dimensionOf,
   standardChoicesFor,
-} from '@/features/pantry/units';
+} from '@/features/pantry/utils/units';
 
 describe('convertQuantity', () => {
   it('converts mass to mass and volume to volume exactly', () => {

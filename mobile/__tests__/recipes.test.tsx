@@ -2,8 +2,8 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 import { FlatList } from 'react-native';
 
 import App from '@/app/App';
-import { formatMinutes, joinMeta, timeLabel, totalMinutes } from '@/features/recipes/format';
-import { searchRecipes } from '@/features/recipes/recipeApi';
+import { formatMinutes, joinMeta, timeLabel, totalMinutes } from '@/features/recipes/utils/format';
+import { searchRecipes } from '@/features/recipes/api/recipeApi';
 import { asNumber } from '@/lib/supabaseMappers';
 import { EMPTY_FILTERS } from '@/features/recipes/types';
 

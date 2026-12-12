@@ -2,13 +2,13 @@ import { StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import type { RootStackScreenProps } from "@/app/navigation/types";
-import { SearchActiveTagsBar } from "@/features/search/SearchActiveTagsBar";
-import { SearchFilterModal } from "@/features/search/SearchFilterModal";
-import { SearchIdleSection } from "@/features/search/SearchIdleSection";
-import { SearchResultsList } from "@/features/search/SearchResultsList";
-import { SearchSuggestionsBox } from "@/features/search/SearchSuggestionsBox";
-import { SearchTopBar } from "@/features/search/SearchTopBar";
-import { useSearchScreen } from "@/features/search/useSearchScreen";
+import { SearchActiveTagsBar } from "@/features/search/components/SearchActiveTagsBar";
+import { SearchFilterModal } from "@/features/search/components/SearchFilterModal";
+import { SearchIdleSection } from "@/features/search/components/SearchIdleSection";
+import { SearchResultsList } from "@/features/search/components/SearchResultsList";
+import { SearchSuggestionsBox } from "@/features/search/components/SearchSuggestionsBox";
+import { SearchTopBar } from "@/features/search/components/SearchTopBar";
+import { useSearchScreen } from "@/features/search/hooks/useSearchScreen";
 import { colors } from "@/theme/tokens";
 
 export function SearchScreen({

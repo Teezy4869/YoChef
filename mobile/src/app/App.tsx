@@ -9,8 +9,8 @@ import { StatusBar } from "expo-status-bar";
 import { useMemo } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
-import { AuthProvider } from "@/features/auth/AuthProvider";
-import { FavoritesProvider } from "@/features/favorites/FavoritesProvider";
+import { AuthProvider } from "@/features/auth/stores/AuthProvider";
+import { FavoritesProvider } from "@/features/favorites/stores/FavoritesProvider";
 import {
   rawEnvFromProcess,
   validateEnv,
