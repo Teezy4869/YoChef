@@ -12,6 +12,7 @@
     },
     "android": {
       "package": "com.yochef.app",
+      "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#FAF7F2",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -36,6 +37,12 @@
       "expo-font",
       "expo-status-bar",
       "expo-asset"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "e29ed91c-c206-4ceb-8e4b-f423effb3399"
+      }
+    },
+    "owner": "maihuuson"
   }
 }
