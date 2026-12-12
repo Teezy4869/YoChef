@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, View } from "react-native";
+import { Image, Pressable, StyleSheet, View } from "react-native";
 
 import { AppIcon } from "@/components/AppIcon";
 import { AppText } from "@/components/AppText";
@@ -10,6 +10,8 @@ import {
   touchTarget,
 } from "@/theme/tokens";
 
+const LOGO_MARK = require("../../../../assets/logo-mark.png");
+
 interface HomeTopBarProps {
   onPressSearch: () => void;
 }
@@ -19,6 +21,13 @@ export function HomeTopBar({ onPressSearch }: HomeTopBarProps) {
   return (
     <View style={styles.topBar}>
       <View style={styles.brandRow}>
+        <Image
+          source={LOGO_MARK}
+          style={styles.logo}
+          accessibilityRole="image"
+          accessibilityLabel="Logo YoChef"
+          testID="home-logo"
+        />
         <View style={styles.brandCopy}>
           <AppText variant="title">Khám phá món Việt</AppText>
           <AppText variant="caption" tone="muted">
@@ -62,9 +71,14 @@ const styles = StyleSheet.create({
   brandRow: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
+    gap: spacing.md,
+  },
+  logo: {
+    width: 44,
+    height: 44,
   },
   brandCopy: {
+    flex: 1,
     gap: spacing.xxs,
   },
   searchBox: {
