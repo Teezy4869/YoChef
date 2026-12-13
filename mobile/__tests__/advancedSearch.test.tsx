@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 
 import App from "@/app/App";
-import { searchRecipesAdvanced } from "@/features/recipes/api/recipeApi";
+import { searchRecipesAdvanced } from "@/features/search/api/searchApi";
 import {
   addSearchHistory,
   clearSearchHistory,

@@ -43,7 +43,9 @@ export function HomeScreen({ navigation }: MainTabScreenProps<"Home">) {
               h.patchFilters({ categorySlug: null });
             }}
             onTogglePantry={() => h.setPantrySelected((v) => !v)}
-            onSelectCategory={(categorySlug) => h.patchFilters({ categorySlug })}
+            onSelectCategory={(categorySlug) =>
+              h.patchFilters({ categorySlug })
+            }
             onResetFilters={h.resetFilters}
           />
         }

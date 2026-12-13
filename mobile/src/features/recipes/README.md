@@ -5,7 +5,7 @@ Feature lớn nhất; trang chi tiết ghép thêm các feature khác (dinh dư�
 | Thư mục | File | Vai trò |
 |---|---|---|
 | `types.ts` | | Kiểu dữ liệu món, bộ lọc tìm kiếm; giá trị chưa rõ là `null` |
-| `api/` | `recipeApi.ts` | Tìm món (thường và nâng cao), gợi ý từ khóa, danh mục, chi tiết món |
+| `api/` | `recipeApi.ts` | Tìm món cơ bản, danh mục, chi tiết món |
 | `hooks/` | `useRecipeDetail.ts` | Tải một món theo slug |
 | `hooks/` | `useRecipeDetailScreen.ts` | Khẩu phần, đối chiếu tủ, thêm vào chợ, bắt đầu nấu |
 | `hooks/` | `useRecipeSearch.ts` | Tìm món có phân trang |

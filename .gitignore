@@ -61,3 +61,6 @@ supabase/.seed-out/
 # Agents
 .agents/
 skills-lock.json
+
+# Temps
+report/

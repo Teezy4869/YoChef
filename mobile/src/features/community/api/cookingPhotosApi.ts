@@ -117,14 +117,12 @@ export async function addCookingPhoto(
   });
   if (uploadError) fail(uploadError, "Không tải ảnh lên được.");
 
-  const { error } = await client
-    .from("cooking_photos")
-    .insert({
-      user_id: userId,
-      recipe_id: recipeId,
-      storage_path: path,
-      caption,
-    });
+  const { error } = await client.from("cooking_photos").insert({
+    user_id: userId,
+    recipe_id: recipeId,
+    storage_path: path,
+    caption,
+  });
   if (error) {
     await bucket.remove([path]).catch(() => undefined); // no orphan file behind a failed row
     fail(error, "Không lưu được ảnh.");

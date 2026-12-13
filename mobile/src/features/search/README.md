@@ -2,6 +2,7 @@
 
 | Thư mục | File | Vai trò |
 |---|---|---|
+| `api/` | `searchApi.ts` | Tìm kiếm nâng cao (`searchRecipesAdvanced`) và gợi ý từ khóa (`suggestSearchTerms`) |
 | `hooks/` | `useSearchScreen.ts` | Điều phối bộ lọc, gợi ý, lịch sử, kết quả |
 | `hooks/` | `useAdvancedSearch.ts` | Tìm nâng cao có phân trang; đếm bộ lọc đang bật |
 | `components/` | `SearchTopBar.tsx` | Ô tìm kiếm, nút xóa, nút mở bộ lọc |

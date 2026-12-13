@@ -7,10 +7,8 @@ import {
   foldVi,
   type CatalogIngredient,
 } from "@/features/pantry/api/pantryApi";
-import {
-  fetchCategories,
-  suggestSearchTerms,
-} from "@/features/recipes/api/recipeApi";
+import { fetchCategories } from "@/features/recipes/api/recipeApi";
+import { suggestSearchTerms } from "@/features/search/api/searchApi";
 import {
   EMPTY_ADVANCED_FILTERS,
   type AdvancedSearchFilters,

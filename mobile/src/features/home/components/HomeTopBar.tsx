@@ -2,13 +2,7 @@ import { Image, Pressable, StyleSheet, View } from "react-native";
 
 import { AppIcon } from "@/components/AppIcon";
 import { AppText } from "@/components/AppText";
-import {
-  colors,
-  radius,
-  shadows,
-  spacing,
-  touchTarget,
-} from "@/theme/tokens";
+import { colors, radius, shadows, spacing, touchTarget } from "@/theme/tokens";
 
 const LOGO_MARK = require("../../../../assets/logo-mark.png");
 

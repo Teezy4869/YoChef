@@ -64,7 +64,9 @@ export function HomeFilterHeader({
               label={c.name}
               selected={!pantryOnly && selectedCategorySlug === c.slug}
               onPress={() =>
-                onSelectCategory(selectedCategorySlug === c.slug ? null : c.slug)
+                onSelectCategory(
+                  selectedCategorySlug === c.slug ? null : c.slug,
+                )
               }
             />
           ))}
