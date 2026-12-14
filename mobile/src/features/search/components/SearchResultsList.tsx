@@ -44,6 +44,10 @@ interface SearchResultsListProps {
   onSelectRecipe: (slug: string) => void;
 }
 
+/**
+ * Tạo chuỗi badge hiển thị mức độ khớp tủ lạnh trên từng thẻ món ăn
+ * (chỉ hiện khi người dùng đang bật `pantryMode` và server trả về đủ số liệu).
+ */
 function formatPantryBadge(
   item: RecipeSummary,
   pantryMode: PantryMode | null,
@@ -61,7 +65,12 @@ function formatPantryBadge(
     : `Có ${item.matchedCount}/${item.requiredCount} · Thiếu ${item.missingCount} món`;
 }
 
-/** Renders search header status and handles loading, error, empty, and paginated recipe results. */
+/**
+ * Danh sách kết quả tìm kiếm:
+ * - Luôn gắn `listHeader` (gồm thanh chip đang lọc, phần idle nếu chưa tìm, và dòng đếm số kết quả).
+ * - Xử lý đủ 4 trạng thái: đang tải (Skeleton), lỗi mạng (nút Thử lại), rỗng (mở bộ lọc / xóa hết),
+ *   và có kết quả (FlatList hỗ trợ kéo làm mới + tải thêm trang tiếp theo khi cuộn gần cuối).
+ */
 export function SearchResultsList({
   supabase,
   search,
@@ -74,6 +83,7 @@ export function SearchResultsList({
   onOpenFilter,
   onSelectRecipe,
 }: SearchResultsListProps) {
+  // Phần đầu danh sách (dùng chung cho cả khi loading, lỗi, rỗng và khi có dữ liệu).
   const listHeader = (
     <View style={styles.headerContent}>
       {topHeader}
@@ -106,6 +116,7 @@ export function SearchResultsList({
     </View>
   );
 
+  // Trạng thái 1: Đang tải trang đầu tiên -> hiện khung xương (Skeleton).
   if (search.loading) {
     return (
       <ScrollView
@@ -118,6 +129,7 @@ export function SearchResultsList({
     );
   }
 
+  // Trạng thái 2: Lỗi gọi API trang đầu -> hiện thông báo lỗi + nút Thử lại.
   if (search.error) {
     return (
       <ScrollView
@@ -139,6 +151,7 @@ export function SearchResultsList({
     );
   }
 
+  // Trạng thái 3: Không có món nào khớp -> gợi ý đổi từ khóa hoặc mở bộ lọc.
   if (search.items.length === 0) {
     return (
       <ScrollView
@@ -170,6 +183,7 @@ export function SearchResultsList({
     );
   }
 
+  // Trạng thái 4: Có dữ liệu -> render FlatList tối ưu hiệu năng + cuộn vô hạn (onEndReached).
   return (
     <FlatList
       data={search.items}

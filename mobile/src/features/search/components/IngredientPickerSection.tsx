@@ -27,7 +27,10 @@ type IngredientPickerSectionProps = {
   testIDPrefix: string;
 };
 
-/** Autocomplete ingredient chip picker for include/exclude search filters. */
+/**
+ * Bộ chọn nguyên liệu dạng gõ để gợi ý và gắn chip (dùng chung cho cả 2 mục:
+ * "Phải có nguyên liệu" màu chính và "Tránh nguyên liệu" màu cảnh báo).
+ */
 export function IngredientPickerSection({
   title,
   placeholder,
@@ -39,8 +42,13 @@ export function IngredientPickerSection({
   onRemove,
   testIDPrefix,
 }: IngredientPickerSectionProps) {
+  // Từ khóa đang gõ trong ô tìm nguyên liệu nội bộ của section này.
   const [term, setTerm] = useState("");
 
+  // Lọc cục bộ trên danh sách `ingredients`:
+  // - Bỏ qua nguyên liệu đã nằm trong `blockedIds` (đã chọn ở "phải có" hoặc "tránh").
+  // - So khớp không dấu tiếng Việt (`foldVi`) trên cả tên chính và tên gọi khác (`aliases`).
+  // - Giới hạn tối đa MAX_SUGGESTIONS (6) gợi ý để giao diện gọn.
   const matches = useMemo(() => {
     const q = foldVi(term);
     if (!q) return [];

@@ -9,13 +9,17 @@ import {
   type AdvancedSearchFilters,
 } from "@/features/recipes/types";
 
+// Mô tả 1 chip bộ lọc đang bật hiển thị ở thanh SearchActiveTagsBar.
 export type ActiveTag = {
   key: string;
   label: string;
-  onRemove: () => void;
+  onRemove: () => void; // Hàm gỡ riêng bộ lọc này khi người dùng bấm nút X trên chip.
 };
 
-/** Builds removable tag descriptors for all currently active advanced search filters. */
+/**
+ * Chuyển đổi đối tượng `filters` hiện tại thành mảng các `ActiveTag`
+ * để UI hiển thị thành từng thẻ nhỏ và cho phép gỡ từng tiêu chí một.
+ */
 export function buildActiveTags(
   filters: AdvancedSearchFilters,
   categoryNameBySlug: Map<string, string>,

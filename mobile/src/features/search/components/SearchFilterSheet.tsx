@@ -10,6 +10,11 @@ import { IngredientPickerSection } from "./IngredientPickerSection";
 import { SearchPrimaryFilterSections, SearchSecondaryFilterSections } from "./SearchFilterChipSections";
 import type { SearchFilterModalProps } from "./SearchFilterModal";
 
+/**
+ * Nội dung bên trong bottom-sheet bộ lọc nâng cao:
+ * giữ một bản sao nháp (`draft`) để người dùng thoải mái bật/tắt nhiều tiêu chí
+ * mà chưa gọi API ngay; chỉ khi bấm "Áp dụng" mới đẩy `draft` ra ngoài.
+ */
 export function SearchFilterSheet({
   initialFilters,
   categories,
@@ -18,8 +23,11 @@ export function SearchFilterSheet({
   onClose,
   onApply,
 }: SearchFilterModalProps) {
+  // Bản nháp bộ lọc đang chỉnh trong modal (tách biệt với `filters` thật ở SearchScreen).
   const [draft, setDraft] = useState<AdvancedSearchFilters>(initialFilters);
 
+  // Tập ID các nguyên liệu đã được chọn ở mục "Phải có" hoặc "Tránh",
+  // dùng để ẩn đi khỏi gợi ý nhằm tránh 1 nguyên liệu vừa nằm ở "có" vừa nằm ở "tránh".
   const blockedIds = useMemo(() => {
     const s = new Set<string>();
     for (const i of draft.includeIngredients) s.add(i.id);
@@ -27,6 +35,7 @@ export function SearchFilterSheet({
     return s;
   }, [draft.includeIngredients, draft.excludeIngredients]);
 
+  // Nút "Đặt lại" xóa hết các bộ lọc nháp về mặc định nhưng giữ lại từ khóa đang tìm.
   const handleReset = () => {
     setDraft((prev) => ({
       ...EMPTY_ADVANCED_FILTERS,

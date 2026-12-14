@@ -13,7 +13,11 @@ export type SearchFilterModalProps = {
   onApply: (next: AdvancedSearchFilters) => void;
 };
 
-/** Bottom-sheet modal for configuring multi-criteria recipe search filters. */
+/**
+ * Vỏ bọc cho modal bộ lọc nâng cao.
+ * Khi `visible === false` thì return `null` để unmount hẳn `SearchFilterSheet`,
+ * nhờ vậy mỗi lần mở lại modal, state nháp (`draft`) luôn được khởi tạo mới từ `initialFilters`.
+ */
 export function SearchFilterModal(props: SearchFilterModalProps) {
   if (!props.visible) return null;
   return <SearchFilterSheet {...props} />;

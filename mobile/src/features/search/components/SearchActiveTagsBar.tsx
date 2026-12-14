@@ -10,7 +10,10 @@ interface SearchActiveTagsBarProps {
   onClearAll: () => void;
 }
 
-/** Horizontal removable filter chips bar shown when any search filter is active. */
+/**
+ * Thanh cuộn ngang hiển thị các chip bộ lọc đang bật (kèm nút X để gỡ từng bộ lọc)
+ * và nút "Xóa bộ lọc" để tắt nhanh toàn bộ điều kiện lọc mà vẫn giữ nguyên từ khóa.
+ */
 export function SearchActiveTagsBar({
   tags,
   onClearAll,

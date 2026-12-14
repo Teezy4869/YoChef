@@ -17,6 +17,7 @@ import { spacing } from "@/theme/tokens";
 
 const DIFFICULTIES: Difficulty[] = ["easy", "medium", "hard"];
 
+// Hàm tiện ích bật/tắt 1 phần tử trong mảng (dùng cho các nhóm chọn nhiều như danh mục, độ khó).
 function toggleInArray<T>(list: T[], item: T): T[] {
   return list.includes(item)
     ? list.filter((x) => x !== item)
@@ -25,7 +26,7 @@ function toggleInArray<T>(list: T[], item: T): T[] {
 
 type SetDraft = Dispatch<SetStateAction<AdvancedSearchFilters>>;
 
-/** Top chip-based filter sections: sort, categories, difficulty, time, and servings. */
+/** Nhóm chip lọc phía trên: Sắp xếp, Danh mục (chọn nhiều), Độ khó (chọn nhiều), Thời gian & Khẩu phần (chọn 1). */
 export function SearchPrimaryFilterSections({
   draft,
   categories,
@@ -136,7 +137,7 @@ export function SearchPrimaryFilterSections({
   );
 }
 
-/** Bottom chip-based filter sections: rating, video, and signed-in pantry mode. */
+/** Nhóm chip lọc phía dưới: Đánh giá tối thiểu, Có video, và Chế độ tủ lạnh (chỉ hiện khi đã đăng nhập). */
 export function SearchSecondaryFilterSections({
   draft,
   signedIn,

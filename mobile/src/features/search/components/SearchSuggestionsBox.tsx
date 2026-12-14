@@ -10,7 +10,10 @@ interface SearchSuggestionsBoxProps {
   onSelect: (label: string) => void;
 }
 
-/** Autocomplete dropdown listing matching recipe titles and ingredients. */
+/**
+ * Hộp thả xuống hiển thị danh sách gợi ý tự động (tên món ăn hoặc nguyên liệu)
+ * khi người dùng đang gõ từ khóa. Bấm vào một dòng sẽ chốt từ khóa đó để tìm kiếm.
+ */
 export function SearchSuggestionsBox({
   suggestions,
   onSelect,

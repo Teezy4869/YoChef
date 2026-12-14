@@ -22,7 +22,12 @@ interface SearchTopBarProps {
   onOpenFilter: () => void;
 }
 
-/** Header search bar with back button, query input, clear action, and filter modal trigger. */
+/**
+ * Thanh tìm kiếm trên cùng của màn hình Search:
+ * - Nút quay lại màn hình trước
+ * - Ô nhập từ khóa (tự focus khi vào màn hình, có nút X xóa nhanh khi đã có chữ)
+ * - Nút mở bộ lọc nâng cao (hiển thị badge đếm số bộ lọc đang bật)
+ */
 export function SearchTopBar({
   query,
   activeFilterCount,

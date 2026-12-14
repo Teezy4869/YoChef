@@ -6,6 +6,7 @@ import { Chip } from "@/components/Chip";
 import type { AdvancedSearchFilters } from "@/features/recipes/types";
 import { colors, radius, spacing } from "@/theme/tokens";
 
+// Các từ khóa mẫu gợi ý nhanh cho người dùng mới khi chưa gõ gì.
 const QUICK_KEYWORDS = ["Thịt kho", "Canh chua", "Đậu hũ", "Tôm", "Trứng"];
 
 interface SearchIdleSectionProps {
@@ -19,7 +20,12 @@ interface SearchIdleSectionProps {
   onApplyQuickFilter: (patch: Partial<AdvancedSearchFilters>) => void;
 }
 
-/** Idle search view showing recent history, quick suggestion chips, and recommended section header. */
+/**
+ * Phần hiển thị khi màn hình đang ở trạng thái rỗi (chưa gõ từ khóa và chưa bật bộ lọc nào):
+ * 1. Lịch sử tìm kiếm gần đây (cho phép bấm tìm lại, xóa từng mục hoặc xóa hết).
+ * 2. Hàng chip "Gợi ý nhanh" (lọc nhanh theo độ dễ, thời gian, đánh giá, video hoặc từ khóa mẫu).
+ * 3. Tiêu đề "Món ăn gợi ý" kèm tổng số món bên dưới.
+ */
 export function SearchIdleSection({
   history,
   total,
